@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:wearback_mobile/main.dart';
 import 'package:wearback_mobile/pages/account_page.dart';
 import 'package:wearback_mobile/pages/transaction_history_page.dart';
 import 'package:wearback_mobile/screens/reviews/review_list_page.dart';
-import 'package:wearback_mobile/widgets/module_placeholder.dart';
+import 'package:wearback_mobile/screens/listings/catalog_page.dart';
 import 'package:wearback_mobile/pages/dropoff_page.dart';
+import 'package:wearback_mobile/services/listing_service.dart';
 
 void main() {
   testWidgets('Drawer opens each module in the current README scope', (
@@ -16,11 +19,20 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(const WearBackApp());
+    final catalogClient = ListingApiClient(
+      listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
+      client: MockClient(
+        (_) async => http.Response(
+          '{"count":0,"next":null,"previous":null,"results":[]}',
+          200,
+        ),
+      ),
+    );
+    await tester.pumpWidget(WearBackApp(catalogClient: catalogClient));
 
     const modules = {
       'Autentikasi, Profil & Auction': AccountPage,
-      'Katalog & Listing Pakaian': ModulePlaceholder,
+      'Katalog & Listing Pakaian': CatalogPage,
       'Ulasan & Rating Penjual': ReviewListPage,
       'Transaksi & Riwayat': TransactionHistoryPage,
       'Lokasi Drop-off & Pengiriman': DropoffPage,

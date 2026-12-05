@@ -2,45 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:wearback_mobile/pages/account_page.dart';
 import 'package:wearback_mobile/pages/transaction_history_page.dart';
 import 'package:wearback_mobile/screens/reviews/review_list_page.dart';
-import 'package:wearback_mobile/widgets/module_placeholder.dart';
+import 'package:wearback_mobile/screens/listings/catalog_page.dart';
 import 'package:wearback_mobile/pages/dropoff_page.dart';
+import 'package:wearback_mobile/services/listing_service.dart';
 
 enum _Module {
-  accountAndAuction(
-    'Autentikasi, Profil & Auction',
-    Icons.person_outline,
-    AccountPage(),
-  ),
-  catalog(
-    'Katalog & Listing Pakaian',
-    Icons.checkroom_outlined,
-    ModulePlaceholder('Katalog dan listing pakaian sedang disiapkan.'),
-  ),
-  reviews(
-    'Ulasan & Rating Penjual',
-    Icons.rate_review_outlined,
-    ReviewListPage(),
-  ),
-  transactions(
-    'Transaksi & Riwayat',
-    Icons.receipt_long,
-    TransactionHistoryPage(),
-  ),
-  dropOff(
-    'Lokasi Drop-off & Pengiriman',
-    Icons.location_on_outlined,
-    DropoffPage(),
-  );
+  accountAndAuction('Autentikasi, Profil & Auction', Icons.person_outline),
+  catalog('Katalog & Listing Pakaian', Icons.checkroom_outlined),
+  reviews('Ulasan & Rating Penjual', Icons.rate_review_outlined),
+  transactions('Transaksi & Riwayat', Icons.receipt_long),
+  dropOff('Lokasi Drop-off & Pengiriman', Icons.location_on_outlined);
 
-  const _Module(this.title, this.icon, this.page);
+  const _Module(this.title, this.icon);
 
   final String title;
   final IconData icon;
-  final Widget page;
 }
 
 class ModuleShell extends StatefulWidget {
-  const ModuleShell({super.key});
+  final ListingApiClient? catalogClient;
+
+  const ModuleShell({super.key, this.catalogClient});
 
   @override
   State<ModuleShell> createState() => _ModuleShellState();
@@ -48,6 +30,14 @@ class ModuleShell extends StatefulWidget {
 
 class _ModuleShellState extends State<ModuleShell> {
   _Module _selectedModule = _Module.catalog;
+
+  Widget _pageFor(_Module module) => switch (module) {
+    _Module.accountAndAuction => const AccountPage(),
+    _Module.catalog => CatalogPage(client: widget.catalogClient),
+    _Module.reviews => const ReviewListPage(),
+    _Module.transactions => const TransactionHistoryPage(),
+    _Module.dropOff => const DropoffPage(),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +77,7 @@ class _ModuleShellState extends State<ModuleShell> {
           ),
         ),
       ),
-      body: SafeArea(child: _selectedModule.page),
+      body: SafeArea(child: _pageFor(_selectedModule)),
     );
   }
 }
