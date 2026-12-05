@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -49,10 +48,7 @@ void main() {
                 'id': 103,
                 'lat': -6.205000,
                 'lon': 106.816666,
-                'tags': {
-                  'name': 'Parcel Point',
-                  'parcel_pickup': 'yes',
-                },
+                'tags': {'name': 'Parcel Point', 'parcel_pickup': 'yes'},
               },
             ],
           }),
@@ -92,18 +88,14 @@ void main() {
               {
                 'type': 'node',
                 'id': 201,
-                'tags': {
-                  'name': 'Lokasi Tanpa Koordinat',
-                },
+                'tags': {'name': 'Lokasi Tanpa Koordinat'},
               },
               {
                 'type': 'node',
                 'id': 202,
                 'lat': -6.200000,
                 'lon': 106.816666,
-                'tags': {
-                  'name': 'Lokasi Valid',
-                },
+                'tags': {'name': 'Lokasi Valid'},
               },
             ],
           }),
@@ -125,10 +117,7 @@ void main() {
     // TEST 3: Menangani HTTP error.
     test('Menangani HTTP error dari Overpass API', () async {
       final mockClient = MockClient((request) async {
-        return http.Response(
-          'Internal Server Error',
-          500,
-        );
+        return http.Response('Internal Server Error', 500);
       });
 
       final service = DropoffService(client: mockClient);
@@ -145,12 +134,7 @@ void main() {
     // TEST 4: Mengembalikan list kosong.
     test('Mengembalikan list kosong jika tidak ada lokasi', () async {
       final mockClient = MockClient((request) async {
-        return http.Response(
-          jsonEncode({
-            'elements': [],
-          }),
-          200,
-        );
+        return http.Response(jsonEncode({'elements': []}), 200);
       });
 
       final service = DropoffService(client: mockClient);
@@ -164,4 +148,3 @@ void main() {
     });
   });
 }
-
