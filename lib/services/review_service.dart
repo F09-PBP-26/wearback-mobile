@@ -26,9 +26,7 @@ class ReviewService {
 
   Future<ReviewPage> fetchPage(int page) async {
     if (page < 1) throw ArgumentError.value(page, 'page');
-    final uri = listEndpoint.replace(
-      queryParameters: {...listEndpoint.queryParameters, 'page': '$page'},
-    );
+    final uri = listEndpoint.replace(queryParameters: {...listEndpoint.queryParameters, 'page': '$page'});
     try {
       final response = await get(uri).timeout(const Duration(seconds: 15));
       if (response.statusCode == 401 || response.statusCode == 403) {
@@ -37,9 +35,7 @@ class ReviewService {
       if (response.statusCode != 200) {
         throw const ReviewFailure('Ulasan belum dapat dimuat. Coba lagi.');
       }
-      return ReviewPage.fromJson(
-        jsonDecode(response.body) as Map<String, dynamic>,
-      );
+      return ReviewPage.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
     } on ReviewFailure {
       rethrow;
     } on TimeoutException {

@@ -12,11 +12,7 @@ class ListingApiException implements Exception {
   final int? statusCode;
   final Map<String, List<String>> fieldErrors;
 
-  const ListingApiException(
-    this.message, {
-    this.statusCode,
-    this.fieldErrors = const {},
-  });
+  const ListingApiException(this.message, {this.statusCode, this.fieldErrors = const {}});
 
   @override
   String toString() => message;
@@ -39,14 +35,9 @@ class ListingApiClient {
 
   void close() => _client.close();
 
-  Future<ListingPage> fetchListings({
-    int page = 1,
-    ListingFilter filter = const ListingFilter(),
-  }) async {
+  Future<ListingPage> fetchListings({int page = 1, ListingFilter filter = const ListingFilter()}) async {
     if (page < 1) throw ArgumentError.value(page, 'page');
-    final uri = listEndpoint.replace(
-      queryParameters: filter.toQueryParameters(page: page),
-    );
+    final uri = listEndpoint.replace(queryParameters: filter.toQueryParameters(page: page));
     final data = await _send('GET', uri, expectedStatus: 200);
     return _parsePage(data);
   }
@@ -57,22 +48,12 @@ class ListingApiClient {
   }
 
   Future<Listing> createListing(ListingInput input) async {
-    final data = await _send(
-      'POST',
-      listEndpoint,
-      body: input.toJson(),
-      expectedStatus: 201,
-    );
+    final data = await _send('POST', listEndpoint, body: input.toJson(), expectedStatus: 201);
     return _parseListing(data);
   }
 
   Future<Listing> updateListing(int id, ListingInput input) async {
-    final data = await _send(
-      'PATCH',
-      _detailUri(id),
-      body: input.toJson(),
-      expectedStatus: 200,
-    );
+    final data = await _send('PATCH', _detailUri(id), body: input.toJson(), expectedStatus: 200);
     return _parseListing(data);
   }
 
@@ -105,12 +86,7 @@ class ListingApiClient {
     }
   }
 
-  Future<dynamic> _send(
-    String method,
-    Uri uri, {
-    Map<String, dynamic>? body,
-    required int expectedStatus,
-  }) async {
+  Future<dynamic> _send(String method, Uri uri, {Map<String, dynamic>? body, required int expectedStatus}) async {
     try {
       final authHeaders = await headersProvider?.call() ?? <String, String>{};
       final request = http.Request(method, uri)
@@ -133,15 +109,11 @@ class ListingApiClient {
     } on ListingApiException {
       rethrow;
     } on TimeoutException {
-      throw const ListingApiException(
-        'Koneksi terlalu lama. Silakan coba lagi.',
-      );
+      throw const ListingApiException('Koneksi terlalu lama. Silakan coba lagi.');
     } on FormatException {
       throw const ListingApiException('Format data listing tidak sesuai.');
     } on http.ClientException {
-      throw const ListingApiException(
-        'Tidak dapat terhubung. Periksa koneksi kamu.',
-      );
+      throw const ListingApiException('Tidak dapat terhubung. Periksa koneksi kamu.');
     }
   }
 
@@ -160,18 +132,12 @@ class ListingApiClient {
         for (final entry in data.entries) {
           if (entry.key == 'detail') continue;
           if (entry.value is List) {
-            errors[entry.key] = (entry.value as List)
-                .map((item) => item.toString())
-                .toList();
+            errors[entry.key] = (entry.value as List).map((item) => item.toString()).toList();
           } else {
             errors[entry.key] = [entry.value.toString()];
           }
         }
-        return ListingApiException(
-          data['detail']?.toString() ?? fallback,
-          statusCode: status,
-          fieldErrors: errors,
-        );
+        return ListingApiException(data['detail']?.toString() ?? fallback, statusCode: status, fieldErrors: errors);
       }
     } on FormatException {
       // A redirect or an HTML error page is not a successful JSON response.

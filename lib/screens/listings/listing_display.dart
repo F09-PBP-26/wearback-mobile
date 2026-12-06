@@ -33,11 +33,7 @@ class ListingImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (imageUrl.isEmpty) return _placeholder();
-    return Image.network(
-      imageUrl,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => _placeholder(),
-    );
+    return Image.network(imageUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => _placeholder());
   }
 
   Widget _placeholder() => ColoredBox(

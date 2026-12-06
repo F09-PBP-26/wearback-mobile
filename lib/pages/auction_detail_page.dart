@@ -6,8 +6,6 @@ class AuctionDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ModulePlaceholder(
-      'Detail lelang dan penawaran sedang disiapkan.',
-    );
+    return const ModulePlaceholder('Detail lelang dan penawaran sedang disiapkan.');
   }
 }

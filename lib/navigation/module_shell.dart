@@ -44,13 +44,7 @@ class _ModuleShellState extends State<ModuleShell> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _selectedModule.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
+      appBar: AppBar(title: Text(_selectedModule.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
       drawer: Drawer(
         child: SafeArea(
           child: ListView(

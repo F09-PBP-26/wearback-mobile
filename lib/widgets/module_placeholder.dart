@@ -10,11 +10,7 @@ class ModulePlaceholder extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Text(
-          message,
-          style: Theme.of(context).textTheme.bodyLarge,
-          textAlign: TextAlign.center,
-        ),
+        child: Text(message, style: Theme.of(context).textTheme.bodyLarge, textAlign: TextAlign.center),
       ),
     );
   }

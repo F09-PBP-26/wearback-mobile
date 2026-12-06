@@ -27,9 +27,7 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
   void initState() {
     super.initState();
     _ownsClient = widget.client == null;
-    _client =
-        widget.client ??
-        ListingApiClient(listEndpoint: ApiConfig.listingsEndpoint);
+    _client = widget.client ?? ListingApiClient(listEndpoint: ApiConfig.listingsEndpoint);
     _load();
   }
 
@@ -71,13 +69,7 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _listing?.name ?? 'Detail pakaian',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
+      appBar: AppBar(title: Text(_listing?.name ?? 'Detail pakaian', maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _load,
@@ -95,10 +87,7 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
                 Text(_error!, textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 Center(
-                  child: OutlinedButton(
-                    onPressed: _load,
-                    child: const Text('Coba lagi'),
-                  ),
+                  child: OutlinedButton(onPressed: _load, child: const Text('Coba lagi')),
                 ),
               ] else if (_listing != null) ...[
                 ClipRRect(
@@ -106,10 +95,7 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
                   child: SizedBox(
                     height: 240,
                     width: double.infinity,
-                    child: ListingImage(
-                      imageUrl: _listing!.imageUrl,
-                      iconSize: 48,
-                    ),
+                    child: ListingImage(imageUrl: _listing!.imageUrl, iconSize: 48),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -137,17 +123,12 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
           children: [
             Text(listing.name, style: theme.textTheme.headlineSmall),
             const SizedBox(height: 8),
-            Text(
-              formatListingPrice(listing.price),
-              style: theme.textTheme.titleLarge,
-            ),
+            Text(formatListingPrice(listing.price), style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(_availabilityText(listing), style: theme.textTheme.bodySmall),
             const SizedBox(height: 12),
             Text(
-              description.isEmpty
-                  ? 'Penjual belum menambahkan deskripsi.'
-                  : description,
+              description.isEmpty ? 'Penjual belum menambahkan deskripsi.' : description,
               style: theme.textTheme.bodyMedium,
             ),
           ],
@@ -166,21 +147,9 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
           children: [
             Text('Spesifikasi produk', style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
-            _specRow(
-              'Kategori',
-              formatListingLabel(
-                listing.category,
-                fallback: 'Tidak dicantumkan',
-              ),
-            ),
+            _specRow('Kategori', formatListingLabel(listing.category, fallback: 'Tidak dicantumkan')),
             _specRow('Merek', _orUnspecified(listing.brand)),
-            _specRow(
-              'Kondisi',
-              formatListingLabel(
-                listing.condition,
-                fallback: 'Tidak dicantumkan',
-              ),
-            ),
+            _specRow('Kondisi', formatListingLabel(listing.condition, fallback: 'Tidak dicantumkan')),
             _specRow('Bahan', _orUnspecified(listing.material)),
             _specRow('Gaya', _orUnspecified(listing.style)),
             _specRow('Ukuran', _orUnspecified(listing.size), isLast: true),
@@ -203,26 +172,14 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
           children: [
             Text('Tentang penjual', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
-            Text(
-              sellerName.isEmpty ? 'Anggota WearBack' : sellerName,
-              style: theme.textTheme.titleSmall,
-            ),
+            Text(sellerName.isEmpty ? 'Anggota WearBack' : sellerName, style: theme.textTheme.titleSmall),
             const SizedBox(height: 4),
-            Text(
-              location.isEmpty ? 'Lokasi belum dicantumkan' : location,
-              style: theme.textTheme.bodySmall,
-            ),
+            Text(location.isEmpty ? 'Lokasi belum dicantumkan' : location, style: theme.textTheme.bodySmall),
             const SizedBox(height: 12),
             if (email == null)
-              Text(
-                'Login untuk melihat kontak penjual.',
-                style: theme.textTheme.bodySmall,
-              )
+              Text('Login untuk melihat kontak penjual.', style: theme.textTheme.bodySmall)
             else if (email.isEmpty)
-              Text(
-                'Penjual belum mencantumkan email kontak.',
-                style: theme.textTheme.bodySmall,
-              )
+              Text('Penjual belum mencantumkan email kontak.', style: theme.textTheme.bodySmall)
             else ...[
               Text('Kontak penjual', style: theme.textTheme.bodySmall),
               const SizedBox(height: 2),
@@ -241,10 +198,7 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 96,
-            child: Text(label, style: theme.textTheme.bodySmall),
-          ),
+          SizedBox(width: 96, child: Text(label, style: theme.textTheme.bodySmall)),
           Expanded(child: Text(value, style: theme.textTheme.bodyMedium)),
         ],
       ),

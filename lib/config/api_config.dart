@@ -6,6 +6,5 @@ class ApiConfig {
     defaultValue: 'https://hudzaifah51-wearback.pws.cs.ui.ac.id',
   );
 
-  static Uri get listingsEndpoint =>
-      Uri.parse(baseUrl).resolve('/api/v1/listings/');
+  static Uri get listingsEndpoint => Uri.parse(baseUrl).resolve('/api/v1/listings/');
 }

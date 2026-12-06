@@ -77,43 +77,29 @@ class _ReviewListPageState extends State<ReviewListPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(24),
           children: [
-            Text(
-              'Ulasan Saya',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
+            Text('Ulasan Saya', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 8),
             const Text('Lihat ulasan dari pembelian kamu.'),
             const SizedBox(height: 24),
             if (widget.service == null) ...[
               const Icon(Icons.lock_outline, size: 48),
               const SizedBox(height: 16),
-              const Text(
-                'Silakan login untuk melihat ulasan kamu.',
-                textAlign: TextAlign.center,
-              ),
+              const Text('Silakan login untuk melihat ulasan kamu.', textAlign: TextAlign.center),
               const SizedBox(height: 8),
-              const Text(
-                'Fitur login aplikasi belum tersedia.',
-                textAlign: TextAlign.center,
-              ),
+              const Text('Fitur login aplikasi belum tersedia.', textAlign: TextAlign.center),
             ] else if (_loading)
               const Center(child: CircularProgressIndicator())
             else if (_error != null) ...[
               Text(_error!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
               Center(
-                child: OutlinedButton(
-                  onPressed: () => _load(_page),
-                  child: const Text('Coba lagi'),
-                ),
+                child: OutlinedButton(onPressed: () => _load(_page), child: const Text('Coba lagi')),
               ),
             ] else if (_data != null) ...[
               Text('${_data!.count} ulasan'),
               const SizedBox(height: 12),
               if (_data!.reviews.isEmpty)
-                const Text(
-                  'Belum ada ulasan. Kamu dapat mengulas setelah transaksi selesai.',
-                ),
+                const Text('Belum ada ulasan. Kamu dapat mengulas setelah transaksi selesai.'),
               for (final review in _data!.reviews) _reviewCard(review),
               const SizedBox(height: 16),
               Wrap(
@@ -121,10 +107,7 @@ class _ReviewListPageState extends State<ReviewListPage> {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  OutlinedButton(
-                    onPressed: _page > 1 ? () => _load(_page - 1) : null,
-                    child: const Text('Sebelumnya'),
-                  ),
+                  OutlinedButton(onPressed: _page > 1 ? () => _load(_page - 1) : null, child: const Text('Sebelumnya')),
                   Text('Halaman $_page'),
                   OutlinedButton(
                     onPressed: _data!.hasNext ? () => _load(_page + 1) : null,
@@ -146,10 +129,7 @@ class _ReviewListPageState extends State<ReviewListPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            review.productName,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text(review.productName, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           Semantics(
             label: '${review.rating} dari 5 bintang',
@@ -166,17 +146,10 @@ class _ReviewListPageState extends State<ReviewListPage> {
               ),
             ),
           ),
-          if (review.comment.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(review.comment),
-          ],
+          if (review.comment.isNotEmpty) ...[const SizedBox(height: 12), Text(review.comment)],
           if (review.tags.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [for (final tag in review.tags) Chip(label: Text(tag))],
-            ),
+            Wrap(spacing: 8, runSpacing: 4, children: [for (final tag in review.tags) Chip(label: Text(tag))]),
           ],
         ],
       ),

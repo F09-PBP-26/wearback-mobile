@@ -80,8 +80,7 @@ class DropoffService {
       }
 
       // Mengubah JSON response menjadi Map.
-      final Map<String, dynamic> result =
-          jsonDecode(response.body) as Map<String, dynamic>;
+      final Map<String, dynamic> result = jsonDecode(response.body) as Map<String, dynamic>;
 
       // Mengambil daftar elemen dari response.
       final List<dynamic> elements = result['elements'] as List<dynamic>? ?? [];
@@ -90,13 +89,9 @@ class DropoffService {
 
       // Memproses setiap lokasi.
       for (final element in elements) {
-        final Map<String, dynamic> item = Map<String, dynamic>.from(
-          element as Map,
-        );
+        final Map<String, dynamic> item = Map<String, dynamic>.from(element as Map);
 
-        final Map<String, dynamic> tags = Map<String, dynamic>.from(
-          item['tags'] ?? {},
-        );
+        final Map<String, dynamic> tags = Map<String, dynamic>.from(item['tags'] ?? {});
 
         // Node memiliki koordinat langsung.
         // Way dan relation menggunakan koordinat center.
@@ -114,31 +109,19 @@ class DropoffService {
         }
 
         // Menghitung jarak dari pengguna ke lokasi.
-        final double distance = Geolocator.distanceBetween(
-          latitude,
-          longitude,
-          placeLatitude,
-          placeLongitude,
-        );
+        final double distance = Geolocator.distanceBetween(latitude, longitude, placeLatitude, placeLongitude);
 
         // Mengambil nama lokasi.
-        final String name =
-            tags['name'] ?? tags['operator'] ?? 'Titik layanan pengiriman';
+        final String name = tags['name'] ?? tags['operator'] ?? 'Titik layanan pengiriman';
 
         // Mengambil informasi alamat.
-        final List<String> addressParts =
-            [
-                  tags['addr:street'] ?? '',
-                  tags['addr:suburb'] ?? '',
-                  tags['addr:city'] ?? '',
-                ]
-                .where((part) => part.toString().isNotEmpty)
-                .map((part) => part.toString())
-                .toList();
+        final List<String> addressParts = [
+          tags['addr:street'] ?? '',
+          tags['addr:suburb'] ?? '',
+          tags['addr:city'] ?? '',
+        ].where((part) => part.toString().isNotEmpty).map((part) => part.toString()).toList();
 
-        final String address = addressParts.isEmpty
-            ? 'Alamat tidak tersedia'
-            : addressParts.join(', ');
+        final String address = addressParts.isEmpty ? 'Alamat tidak tersedia' : addressParts.join(', ');
 
         // Membuat objek DropoffPlace.
         places.add(
