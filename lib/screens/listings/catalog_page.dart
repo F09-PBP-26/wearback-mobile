@@ -18,6 +18,8 @@ class CatalogPage extends StatefulWidget {
 class _CatalogPageState extends State<CatalogPage> {
   late final ListingApiClient _client;
   late final bool _ownsClient;
+  final TextEditingController _searchController = TextEditingController();
+  ListingFilter _filter = const ListingFilter();
   ListingPage? _data;
   String? _error;
   bool _loading = true;
@@ -37,6 +39,7 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   void dispose() {
     _request++;
+    _searchController.dispose();
     if (_ownsClient) _client.close();
     super.dispose();
   }
@@ -49,7 +52,7 @@ class _CatalogPageState extends State<CatalogPage> {
       _page = page;
     });
     try {
-      final data = await _client.fetchListings(page: page);
+      final data = await _client.fetchListings(page: page, filter: _filter);
       if (!mounted || request != _request) return;
       setState(() {
         _data = data;
@@ -68,6 +71,29 @@ class _CatalogPageState extends State<CatalogPage> {
         _loading = false;
       });
     }
+  }
+
+  void _updateFilter(ListingFilter next) {
+    if (next.search == _filter.search &&
+        next.category == _filter.category &&
+        next.condition == _filter.condition) {
+      return;
+    }
+    _filter = next;
+    _load(1);
+  }
+
+  void _submitSearch() => _updateFilter(
+    ListingFilter(
+      search: _searchController.text.trim(),
+      category: _filter.category,
+      condition: _filter.condition,
+    ),
+  );
+
+  void _resetFilters() {
+    _searchController.clear();
+    _updateFilter(const ListingFilter());
   }
 
   @override
@@ -96,7 +122,110 @@ class _CatalogPageState extends State<CatalogPage> {
           ),
           const SizedBox(height: 4),
           const Text('Temukan pakaian preloved dari penjual WearBack.'),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _searchController,
+            textInputAction: TextInputAction.search,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _submitSearch(),
+            decoration: InputDecoration(
+              hintText: 'Cari nama pakaian...',
+              isDense: true,
+              border: const OutlineInputBorder(),
+              prefixIcon: IconButton(
+                tooltip: 'Cari',
+                onPressed: _submitSearch,
+                icon: const Icon(Icons.search),
+              ),
+              suffixIcon: _searchController.text.isNotEmpty
+                  ? IconButton(
+                      tooltip: 'Hapus pencarian',
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() {});
+                        _updateFilter(
+                          ListingFilter(
+                            category: _filter.category,
+                            condition: _filter.condition,
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.clear),
+                    )
+                  : null,
+            ),
+          ),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: const Text('Semua'),
+                    selected: _filter.category == null,
+                    onSelected: (_) => _updateFilter(
+                      ListingFilter(
+                        search: _filter.search,
+                        condition: _filter.condition,
+                      ),
+                    ),
+                  ),
+                ),
+                for (final choice in ListingFilter.categories)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(choice.label),
+                      selected: _filter.category == choice.value,
+                      onSelected: (_) => _updateFilter(
+                        ListingFilter(
+                          search: _filter.search,
+                          category: choice.value,
+                          condition: _filter.condition,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Text('Kondisi:'),
+              const SizedBox(width: 8),
+              DropdownButton<String?>(
+                value: _filter.condition,
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('Semua'),
+                  ),
+                  for (final choice in ListingFilter.conditions)
+                    DropdownMenuItem<String?>(
+                      value: choice.value,
+                      child: Text(choice.label),
+                    ),
+                ],
+                onChanged: (value) => _updateFilter(
+                  ListingFilter(
+                    search: _filter.search,
+                    category: _filter.category,
+                    condition: value,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              if (_filter.isActive)
+                TextButton(
+                  onPressed: _resetFilters,
+                  child: const Text('Reset'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
           if (_loading)
             const Center(child: CircularProgressIndicator())
           else if (_error != null) ...[
@@ -112,11 +241,24 @@ class _CatalogPageState extends State<CatalogPage> {
             Text('${_data!.count} pakaian', style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
             if (_data!.listings.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Text(
-                  'Belum ada pakaian yang ditampilkan.',
-                  textAlign: TextAlign.center,
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Column(
+                  children: [
+                    Text(
+                      _filter.isActive
+                          ? 'Tidak ada pakaian yang sesuai dengan pencarian atau filter.'
+                          : 'Belum ada pakaian yang ditampilkan.',
+                      textAlign: TextAlign.center,
+                    ),
+                    if (_filter.isActive) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: _resetFilters,
+                        child: const Text('Reset filter'),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             for (final listing in _data!.listings) _listingCard(listing),

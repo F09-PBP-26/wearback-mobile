@@ -142,3 +142,45 @@ class ListingInput {
     'contact_email': contactEmail,
   };
 }
+
+class ListingFilter {
+  static const List<({String value, String label})> categories = [
+    (value: 'tops', label: 'Tops'),
+    (value: 'bottoms', label: 'Bottoms'),
+    (value: 'outerwear', label: 'Outerwear'),
+    (value: 'accessories', label: 'Accessories'),
+    (value: 'shoes', label: 'Footwear'),
+    (value: 'legwear', label: 'Legwear'),
+  ];
+
+  static const List<({String value, String label})> conditions = [
+    (value: 'like_new', label: 'Like new'),
+    (value: 'great', label: 'Great'),
+    (value: 'good', label: 'Good'),
+    (value: 'fair', label: 'Fair'),
+  ];
+
+  final String search;
+  final String? category;
+  final String? condition;
+
+  const ListingFilter({this.search = '', this.category, this.condition});
+
+  bool get isActive =>
+      search.trim().isNotEmpty ||
+      (category != null && category!.isNotEmpty) ||
+      (condition != null && condition!.isNotEmpty);
+
+  Map<String, String> toQueryParameters({required int page}) {
+    final params = <String, String>{'page': '$page'};
+    final trimmedSearch = search.trim();
+    if (trimmedSearch.isNotEmpty) params['search'] = trimmedSearch;
+    if (category != null && category!.isNotEmpty) {
+      params['category'] = category!;
+    }
+    if (condition != null && condition!.isNotEmpty) {
+      params['condition'] = condition!;
+    }
+    return params;
+  }
+}
