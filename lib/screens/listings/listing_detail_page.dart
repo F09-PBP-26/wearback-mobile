@@ -142,10 +142,7 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: 4),
-            Text(
-              _availabilityText(listing),
-              style: theme.textTheme.bodySmall,
-            ),
+            Text(_availabilityText(listing), style: theme.textTheme.bodySmall),
             const SizedBox(height: 12),
             Text(
               description.isEmpty
@@ -171,12 +168,18 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
             const SizedBox(height: 12),
             _specRow(
               'Kategori',
-              formatListingLabel(listing.category, fallback: 'Tidak dicantumkan'),
+              formatListingLabel(
+                listing.category,
+                fallback: 'Tidak dicantumkan',
+              ),
             ),
             _specRow('Merek', _orUnspecified(listing.brand)),
             _specRow(
               'Kondisi',
-              formatListingLabel(listing.condition, fallback: 'Tidak dicantumkan'),
+              formatListingLabel(
+                listing.condition,
+                fallback: 'Tidak dicantumkan',
+              ),
             ),
             _specRow('Bahan', _orUnspecified(listing.material)),
             _specRow('Gaya', _orUnspecified(listing.style)),

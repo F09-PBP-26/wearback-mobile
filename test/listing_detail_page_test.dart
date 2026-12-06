@@ -66,10 +66,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      requestedUri,
-      Uri.parse('https://example.test/api/v1/listings/7/'),
-    );
+    expect(requestedUri, Uri.parse('https://example.test/api/v1/listings/7/'));
     expect(find.text('Jaket Denim'), findsNWidgets(2));
     expect(find.text('Rp150.000'), findsOneWidget);
     expect(find.text('Tersedia · 2 stok'), findsOneWidget);
