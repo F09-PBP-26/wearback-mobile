@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../config/api_config.dart';
 import '../../models/listing.dart';
 import '../../services/listing_service.dart';
+import 'listing_detail_page.dart';
+import 'listing_display.dart';
 
 class CatalogPage extends StatefulWidget {
   final ListingApiClient? client;
@@ -20,7 +22,6 @@ class _CatalogPageState extends State<CatalogPage> {
   String? _error;
   bool _loading = true;
   int _page = 1;
-  int _retryPage = 1;
   int _request = 0;
 
   @override
@@ -42,17 +43,16 @@ class _CatalogPageState extends State<CatalogPage> {
 
   Future<void> _load(int page) async {
     final request = ++_request;
-    _retryPage = page;
     setState(() {
       _loading = true;
       _error = null;
+      _page = page;
     });
     try {
       final data = await _client.fetchListings(page: page);
       if (!mounted || request != _request) return;
       setState(() {
         _data = data;
-        _page = page;
         _loading = false;
       });
     } on ListingApiException catch (error) {
@@ -104,7 +104,7 @@ class _CatalogPageState extends State<CatalogPage> {
             const SizedBox(height: 8),
             Center(
               child: OutlinedButton(
-                onPressed: () => _load(_retryPage),
+                onPressed: () => _load(_page),
                 child: const Text('Coba lagi'),
               ),
             ),
@@ -149,89 +149,65 @@ class _CatalogPageState extends State<CatalogPage> {
     final theme = Theme.of(context);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: SizedBox(
-                width: 88,
-                height: 100,
-                child: listing.imageUrl.isEmpty
-                    ? _imagePlaceholder()
-                    : Image.network(
-                        listing.imageUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => _imagePlaceholder(),
-                      ),
-              ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  ListingDetailPage(listingId: listing.id, client: _client),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    listing.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${_label(listing.category)} · ${_label(listing.condition)}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _formatPrice(listing.price),
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    listing.isAvailable ? 'Tersedia' : 'Tidak tersedia',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 88,
+                  height: 100,
+                  child: ListingImage(imageUrl: listing.imageUrl),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      listing.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${formatListingLabel(listing.category)} · ${formatListingLabel(listing.condition)}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      formatListingPrice(listing.price),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      listing.isAvailable ? 'Tersedia' : 'Tidak tersedia',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
-  }
-
-  Widget _imagePlaceholder() => const ColoredBox(
-    color: Color(0xFFE6E9E3),
-    child: Center(child: Icon(Icons.checkroom_outlined, size: 36)),
-  );
-
-  String _label(String value) {
-    if (value.isEmpty) return 'Tidak diketahui';
-    return value
-        .replaceAll('_', ' ')
-        .split(' ')
-        .map((word) {
-          if (word.isEmpty) return word;
-          return '${word[0].toUpperCase()}${word.substring(1)}';
-        })
-        .join(' ');
-  }
-
-  String _formatPrice(String? price) {
-    if (price == null) return 'Harga belum tersedia';
-    final parts = price.split('.');
-    final digits = parts.first;
-    final groups = <String>[];
-    for (var end = digits.length; end > 0; end -= 3) {
-      final start = end >= 3 ? end - 3 : 0;
-      groups.insert(0, digits.substring(start, end));
-    }
-    final decimal = parts.length > 1 && parts[1] != '00' ? ',${parts[1]}' : '';
-    return 'Rp${groups.join('.')}$decimal';
   }
 }

@@ -108,4 +108,43 @@ void main() {
     expect(find.text('Belum ada pakaian yang ditampilkan.'), findsOneWidget);
     expect(attempts, 2);
   });
+
+  testWidgets('tapping a listing card opens its detail page', (tester) async {
+    final client = ListingApiClient(
+      listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
+      client: MockClient((request) async {
+        if (request.url.path == '/api/v1/listings/1/') {
+          return http.Response(
+            jsonEncode({
+              ...listingJson(1, 'Jaket Denim', '150000.00'),
+              'description': 'Kondisi sangat baik.',
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'count': 1,
+            'next': null,
+            'previous': null,
+            'results': [listingJson(1, 'Jaket Denim', '150000.00')],
+          }),
+          200,
+        );
+      }),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: CatalogPage(client: client)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Jaket Denim'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kondisi sangat baik.'), findsOneWidget);
+    expect(find.text('Spesifikasi produk'), findsOneWidget);
+  });
 }
