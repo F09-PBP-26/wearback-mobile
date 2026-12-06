@@ -225,4 +225,94 @@ void main() {
       ]);
     },
   );
+
+  testWidgets('shows Jual button only when signed in and reloads on create', (
+    tester,
+  ) async {
+    var listFetches = 0;
+    final client = ListingApiClient(
+      listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
+      client: MockClient((request) async {
+        if (request.method == 'POST') {
+          return http.Response(
+            jsonEncode(listingJson(2, 'Blazer Baru', '200000.00')),
+            201,
+          );
+        }
+        listFetches++;
+        return http.Response(
+          jsonEncode({
+            'count': listFetches,
+            'next': null,
+            'previous': null,
+            'results': listFetches == 1
+                ? [listingJson(1, 'Jaket Denim', '150000.00')]
+                : [
+                    listingJson(2, 'Blazer Baru', '200000.00'),
+                    listingJson(1, 'Jaket Denim', '150000.00'),
+                  ],
+          }),
+          200,
+        );
+      }),
+    );
+
+    // Guest sees no Jual button.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: CatalogPage(client: client)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Jual'), findsNothing);
+
+    // Signed-in user sees Jual button and refreshes catalog after creating.
+    listFetches = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CatalogPage(
+            key: const ValueKey('signed-in'),
+            client: client,
+            currentUserId: 3,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Jual'), findsOneWidget);
+
+    await tester.tap(find.text('Jual'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Nama pakaian *'),
+      'Blazer Baru',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Harga (Rp) *'),
+      '200000',
+    );
+    await tester.tap(find.text('Kategori *'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Outerwear').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Ukuran *'), 'M');
+    await tester.tap(find.text('Kondisi *'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Good').last);
+    await tester.pumpAndSettle();
+
+    final submitBtn = find.text('Buat listing');
+    await tester.scrollUntilVisible(
+      submitBtn,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Blazer Baru'), findsOneWidget);
+    expect(listFetches, 2);
+  });
 }

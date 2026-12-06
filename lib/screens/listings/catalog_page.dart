@@ -5,6 +5,7 @@ import '../../models/listing.dart';
 import '../../services/listing_service.dart';
 import 'listing_detail_page.dart';
 import 'listing_display.dart';
+import 'listing_form_page.dart';
 
 class CatalogPage extends StatefulWidget {
   final ListingApiClient? client;
@@ -97,6 +98,17 @@ class _CatalogPageState extends State<CatalogPage> {
     _updateFilter(const ListingFilter());
   }
 
+  Future<void> _openCreateForm() async {
+    final created = await Navigator.push<Listing>(
+      context,
+      MaterialPageRoute<Listing>(
+        builder: (_) => ListingFormPage(client: _client),
+      ),
+    );
+    if (!mounted || created == null) return;
+    _load(1);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -114,6 +126,12 @@ class _CatalogPageState extends State<CatalogPage> {
                   style: theme.textTheme.headlineSmall,
                 ),
               ),
+              if (widget.currentUserId != null)
+                FilledButton.icon(
+                  onPressed: _openCreateForm,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Jual'),
+                ),
               IconButton(
                 tooltip: 'Muat ulang',
                 onPressed: _loading ? null : () => _load(_page),
@@ -298,8 +316,12 @@ class _CatalogPageState extends State<CatalogPage> {
           Navigator.push(
             context,
             MaterialPageRoute<void>(
-              builder: (_) =>
-                  ListingDetailPage(listingId: listing.id, client: _client, currentUserId: widget.currentUserId),
+              builder: (_) => ListingDetailPage(
+                listingId: listing.id,
+                client: _client,
+                currentUserId: widget.currentUserId,
+                onChanged: () => _load(_page),
+              ),
             ),
           );
         },

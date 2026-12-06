@@ -35,7 +35,8 @@ class _ModuleShellState extends State<ModuleShell> {
   Widget _pageFor(_Module module) => switch (module) {
     _Module.accountAndAuction => const AccountPage(),
     _Module.catalog => CatalogPage(
-      client: widget.catalogClient, currentUserId: widget.currentUserId
+      client: widget.catalogClient,
+      currentUserId: widget.currentUserId,
     ),
     _Module.reviews => const ReviewListPage(),
     _Module.transactions => const TransactionHistoryPage(),

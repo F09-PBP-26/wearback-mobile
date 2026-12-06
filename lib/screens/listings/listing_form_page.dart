@@ -127,105 +127,108 @@ class _ListingFormPageState extends State<ListingFormPage> {
       body: SafeArea(
         child: Form(
           key: _formKey,
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            children: [
-              if (_serverError != null) ...[
-                MaterialBanner(
-                  content: Text(_serverError!),
-                  backgroundColor: theme.colorScheme.errorContainer,
-                  actions: [
-                    TextButton(
-                      onPressed: () => setState(() => _serverError = null),
-                      child: const Text('Tutup'),
-                    ),
-                  ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_serverError != null) ...[
+                  MaterialBanner(
+                    content: Text(_serverError!),
+                    backgroundColor: theme.colorScheme.errorContainer,
+                    actions: [
+                      TextButton(
+                        onPressed: () => setState(() => _serverError = null),
+                        child: const Text('Tutup'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Text('Informasi wajib', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 12),
+                _textField(
+                  'name',
+                  'Nama pakaian *',
+                  validator: _requiredValidator(maxLength: 200),
+                ),
+                _textField(
+                  'price',
+                  'Harga (Rp) *',
+                  hint: 'Contoh: 150000',
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: _priceValidator,
+                ),
+                _dropdownField(
+                  fieldKey: 'category',
+                  label: 'Kategori *',
+                  value: _category,
+                  choices: ListingFilter.categories,
+                  onChanged: (value) {
+                    setState(() => _category = value);
+                    _clearFieldError('category');
+                  },
+                ),
+                _textField(
+                  'size',
+                  'Ukuran *',
+                  hint: 'Contoh: M, L, 42',
+                  validator: _requiredValidator(maxLength: 32),
+                ),
+                _dropdownField(
+                  fieldKey: 'condition',
+                  label: 'Kondisi *',
+                  value: _condition,
+                  choices: ListingFilter.conditions,
+                  onChanged: (value) {
+                    setState(() => _condition = value);
+                    _clearFieldError('condition');
+                  },
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Detail tambahan (opsional)',
+                  style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
-              ],
-              Text('Informasi wajib', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 12),
-              _textField(
-                'name',
-                'Nama pakaian *',
-                validator: _requiredValidator(maxLength: 200),
-              ),
-              _textField(
-                'price',
-                'Harga (Rp) *',
-                hint: 'Contoh: 150000',
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+                _textField(
+                  'stock',
+                  'Stok',
+                  keyboardType: TextInputType.number,
+                  validator: _stockValidator,
                 ),
-                validator: _priceValidator,
-              ),
-              _dropdownField(
-                fieldKey: 'category',
-                label: 'Kategori *',
-                value: _category,
-                choices: ListingFilter.categories,
-                onChanged: (value) {
-                  setState(() => _category = value);
-                  _clearFieldError('category');
-                },
-              ),
-              _textField(
-                'size',
-                'Ukuran *',
-                hint: 'Contoh: M, L, 42',
-                validator: _requiredValidator(maxLength: 32),
-              ),
-              _dropdownField(
-                fieldKey: 'condition',
-                label: 'Kondisi *',
-                value: _condition,
-                choices: ListingFilter.conditions,
-                onChanged: (value) {
-                  setState(() => _condition = value);
-                  _clearFieldError('condition');
-                },
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Detail tambahan (opsional)',
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 12),
-              _textField(
-                'stock',
-                'Stok',
-                keyboardType: TextInputType.number,
-                validator: _stockValidator,
-              ),
-              _textField(
-                'image_url',
-                'URL foto (HTTPS)',
-                hint: 'https://...',
-                keyboardType: TextInputType.url,
-                validator: _imageUrlValidator,
-              ),
-              _textField('description', 'Deskripsi', maxLines: 3),
-              _textField('brand', 'Merek'),
-              _textField('material', 'Bahan'),
-              _textField('style', 'Gaya'),
-              _textField('location', 'Lokasi'),
-              _textField(
-                'contact_email',
-                'Email kontak',
-                keyboardType: TextInputType.emailAddress,
-              ),
-              const SizedBox(height: 8),
-              FilledButton(
-                onPressed: _submitting ? null : _submit,
-                child: _submitting
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(_isEditing ? 'Simpan perubahan' : 'Buat listing'),
-              ),
-            ],
+                _textField(
+                  'image_url',
+                  'URL foto (HTTPS)',
+                  hint: 'https://...',
+                  keyboardType: TextInputType.url,
+                  validator: _imageUrlValidator,
+                ),
+                _textField('description', 'Deskripsi', maxLines: 3),
+                _textField('brand', 'Merek'),
+                _textField('material', 'Bahan'),
+                _textField('style', 'Gaya'),
+                _textField('location', 'Lokasi'),
+                _textField(
+                  'contact_email',
+                  'Email kontak',
+                  keyboardType: TextInputType.emailAddress,
+                ),
+                const SizedBox(height: 8),
+                FilledButton(
+                  onPressed: _submitting ? null : _submit,
+                  child: _submitting
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(_isEditing ? 'Simpan perubahan' : 'Buat listing'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -289,8 +292,9 @@ class _ListingFormPageState extends State<ListingFormPage> {
     return (value) {
       final trimmed = (value ?? '').trim();
       if (trimmed.isEmpty) return 'Wajib diisi.';
-      if (maxLength != null && trimmed.length > maxLength)
+      if (maxLength != null && trimmed.length > maxLength) {
         return 'Maksimal $maxLength karakter.';
+      }
       return null;
     };
   }
@@ -298,8 +302,9 @@ class _ListingFormPageState extends State<ListingFormPage> {
   String? _priceValidator(String? value) {
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) return 'Wajib diisi.';
-    if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(trimmed))
+    if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(trimmed)) {
       return 'Masukkan angka tanpa pemisah ribuan.';
+    }
     final parsed = double.tryParse(trimmed);
     if (parsed == null || parsed <= 0) return 'Harga harus lebih dari 0.';
     return null;
@@ -308,8 +313,9 @@ class _ListingFormPageState extends State<ListingFormPage> {
   String? _stockValidator(String? value) {
     final trimmed = (value ?? '').trim();
     final parsed = int.tryParse(trimmed);
-    if (parsed == null || parsed < 0 || parsed > 9999)
+    if (parsed == null || parsed < 0 || parsed > 9999) {
       return 'Stok harus antara 0 sampai 9999.';
+    }
     return null;
   }
 
@@ -317,8 +323,9 @@ class _ListingFormPageState extends State<ListingFormPage> {
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) return null;
     final uri = Uri.tryParse(trimmed);
-    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty)
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
       return 'Gunakan URL HTTPS yang valid.';
+    }
     return null;
   }
 }

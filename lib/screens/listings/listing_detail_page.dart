@@ -4,13 +4,21 @@ import '../../config/api_config.dart';
 import '../../models/listing.dart';
 import '../../services/listing_service.dart';
 import 'listing_display.dart';
+import 'listing_form_page.dart';
 
 class ListingDetailPage extends StatefulWidget {
   final int listingId;
   final ListingApiClient? client;
   final int? currentUserId;
+  final VoidCallback? onChanged;
 
-  const ListingDetailPage({super.key, required this.listingId, this.client, this.currentUserId});
+  const ListingDetailPage({
+    super.key,
+    required this.listingId,
+    this.client,
+    this.currentUserId,
+    this.onChanged,
+  });
 
   @override
   State<ListingDetailPage> createState() => _ListingDetailPageState();
@@ -22,9 +30,11 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
   Listing? _listing;
   String? _error;
   bool _loading = true;
+  bool _deleting = false;
   int _request = 0;
 
-  bool get _canManage => _listing != null && _listing!.sellerId == widget.currentUserId;
+  bool get _canManage =>
+      _listing != null && _listing!.sellerId == widget.currentUserId;
 
   @override
   void initState() {
@@ -71,6 +81,63 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
     }
   }
 
+  Future<void> _openEditForm() async {
+    final current = _listing;
+    if (current == null || _deleting) return;
+    final updated = await Navigator.push<Listing>(
+      context,
+      MaterialPageRoute<Listing>(
+        builder: (_) => ListingFormPage(client: _client, listing: current),
+      ),
+    );
+    if (!mounted || updated == null) return;
+    setState(() => _listing = updated);
+    widget.onChanged?.call();
+  }
+
+  Future<void> _confirmDelete() async {
+    final current = _listing;
+    if (current == null || _deleting) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus listing?'),
+        content: Text('Listing "${current.name}" akan dihapus permanen.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _deleting = true);
+    try {
+      await _client.deleteListing(current.id);
+      if (!mounted) return;
+      widget.onChanged?.call();
+      Navigator.pop(context);
+    } on ListingApiException catch (error) {
+      if (!mounted) return;
+      setState(() => _deleting = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _deleting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Listing belum dapat dihapus. Coba lagi.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -80,6 +147,20 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
+        actions: [
+          if (_canManage) ...[
+            IconButton(
+              tooltip: 'Edit listing',
+              onPressed: _deleting ? null : _openEditForm,
+              icon: const Icon(Icons.edit_outlined),
+            ),
+            IconButton(
+              tooltip: 'Hapus listing',
+              onPressed: _deleting ? null : _confirmDelete,
+              icon: const Icon(Icons.delete_outline),
+            ),
+          ],
+        ],
       ),
       body: SafeArea(
         child: RefreshIndicator(
