@@ -8,8 +8,9 @@ import 'listing_display.dart';
 class ListingDetailPage extends StatefulWidget {
   final int listingId;
   final ListingApiClient? client;
+  final int? currentUserId;
 
-  const ListingDetailPage({super.key, required this.listingId, this.client});
+  const ListingDetailPage({super.key, required this.listingId, this.client, this.currentUserId});
 
   @override
   State<ListingDetailPage> createState() => _ListingDetailPageState();
@@ -22,6 +23,8 @@ class _ListingDetailPageState extends State<ListingDetailPage> {
   String? _error;
   bool _loading = true;
   int _request = 0;
+
+  bool get _canManage => _listing != null && _listing!.sellerId == widget.currentUserId;
 
   @override
   void initState() {

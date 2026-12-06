@@ -8,8 +8,9 @@ import 'listing_display.dart';
 
 class CatalogPage extends StatefulWidget {
   final ListingApiClient? client;
+  final int? currentUserId;
 
-  const CatalogPage({super.key, this.client});
+  const CatalogPage({super.key, this.client, this.currentUserId});
 
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -298,7 +299,7 @@ class _CatalogPageState extends State<CatalogPage> {
             context,
             MaterialPageRoute<void>(
               builder: (_) =>
-                  ListingDetailPage(listingId: listing.id, client: _client),
+                  ListingDetailPage(listingId: listing.id, client: _client, currentUserId: widget.currentUserId),
             ),
           );
         },

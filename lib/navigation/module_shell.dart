@@ -21,8 +21,9 @@ enum _Module {
 
 class ModuleShell extends StatefulWidget {
   final ListingApiClient? catalogClient;
+  final int? currentUserId;
 
-  const ModuleShell({super.key, this.catalogClient});
+  const ModuleShell({super.key, this.catalogClient, this.currentUserId});
 
   @override
   State<ModuleShell> createState() => _ModuleShellState();
@@ -33,7 +34,9 @@ class _ModuleShellState extends State<ModuleShell> {
 
   Widget _pageFor(_Module module) => switch (module) {
     _Module.accountAndAuction => const AccountPage(),
-    _Module.catalog => CatalogPage(client: widget.catalogClient),
+    _Module.catalog => CatalogPage(
+      client: widget.catalogClient, currentUserId: widget.currentUserId
+    ),
     _Module.reviews => const ReviewListPage(),
     _Module.transactions => const TransactionHistoryPage(),
     _Module.dropOff => const DropoffPage(),
