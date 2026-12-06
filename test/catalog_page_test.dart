@@ -44,12 +44,8 @@ void main() {
         return http.Response(
           jsonEncode({
             'count': 2,
-            'next': page == '1'
-                ? 'https://example.test/api/v1/listings/?page=2'
-                : null,
-            'previous': page == '2'
-                ? 'https://example.test/api/v1/listings/?page=1'
-                : null,
+            'next': page == '1' ? 'https://example.test/api/v1/listings/?page=2' : null,
+            'previous': page == '2' ? 'https://example.test/api/v1/listings/?page=1' : null,
             'results': page == '1'
                 ? [listingJson(1, 'Jaket Denim', '150000.00')]
                 : [listingJson(2, 'Mantel Lama', null)],
@@ -79,19 +75,14 @@ void main() {
     expect(pagesRequested, ['1', '2']);
   });
 
-  testWidgets('shows an error and can retry to an empty catalog', (
-    tester,
-  ) async {
+  testWidgets('shows an error and can retry to an empty catalog', (tester) async {
     var attempts = 0;
     final client = ListingApiClient(
       listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
       client: MockClient((_) async {
         attempts++;
         if (attempts == 1) return http.Response('{}', 503);
-        return http.Response(
-          '{"count":0,"next":null,"previous":null,"results":[]}',
-          200,
-        );
+        return http.Response('{"count":0,"next":null,"previous":null,"results":[]}', 200);
       }),
     );
 
@@ -115,10 +106,7 @@ void main() {
       client: MockClient((request) async {
         if (request.url.path == '/api/v1/listings/1/') {
           return http.Response(
-            jsonEncode({
-              ...listingJson(1, 'Jaket Denim', '150000.00'),
-              'description': 'Kondisi sangat baik.',
-            }),
+            jsonEncode({...listingJson(1, 'Jaket Denim', '150000.00'), 'description': 'Kondisi sangat baik.'}),
             200,
           );
         }
@@ -148,81 +136,62 @@ void main() {
     expect(find.text('Spesifikasi produk'), findsOneWidget);
   });
 
-  testWidgets(
-    'searches, filters, preserves filters on pagination, and resets',
-    (tester) async {
-      final requests = <Map<String, String>>[];
-      final client = ListingApiClient(
-        listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
-        client: MockClient((request) async {
-          final params = request.url.queryParameters;
-          requests.add(params);
-          final isEmptyResult = params['condition'] == 'fair';
-          return http.Response(
-            jsonEncode({
-              'count': isEmptyResult ? 0 : 2,
-              'next': !isEmptyResult && params['page'] == '1'
-                  ? 'https://example.test/api/v1/listings/?page=2'
-                  : null,
-              'previous': params['page'] == '2'
-                  ? 'https://example.test/api/v1/listings/?page=1'
-                  : null,
-              'results': isEmptyResult
-                  ? []
-                  : [listingJson(1, 'Jaket Denim', '150000.00')],
-            }),
-            200,
-          );
-        }),
-      );
+  testWidgets('searches, filters, preserves filters on pagination, and resets', (tester) async {
+    final requests = <Map<String, String>>[];
+    final client = ListingApiClient(
+      listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
+      client: MockClient((request) async {
+        final params = request.url.queryParameters;
+        requests.add(params);
+        final isEmptyResult = params['condition'] == 'fair';
+        return http.Response(
+          jsonEncode({
+            'count': isEmptyResult ? 0 : 2,
+            'next': !isEmptyResult && params['page'] == '1' ? 'https://example.test/api/v1/listings/?page=2' : null,
+            'previous': params['page'] == '2' ? 'https://example.test/api/v1/listings/?page=1' : null,
+            'results': isEmptyResult ? [] : [listingJson(1, 'Jaket Denim', '150000.00')],
+          }),
+          200,
+        );
+      }),
+    );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(body: CatalogPage(client: client)),
-        ),
-      );
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: CatalogPage(client: client)),
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), 'Jaket');
-      await tester.testTextInput.receiveAction(TextInputAction.search);
-      await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Jaket');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Outerwear'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('Outerwear'));
+    await tester.pumpAndSettle();
 
-      final next = find.byTooltip('Halaman berikutnya');
-      await tester.ensureVisible(next);
-      await tester.tap(next);
-      await tester.pumpAndSettle();
+    final next = find.byTooltip('Halaman berikutnya');
+    await tester.ensureVisible(next);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(DropdownButton<String?>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Fair').last);
-      await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButton<String?>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fair').last);
+    await tester.pumpAndSettle();
 
-      expect(
-        find.text(
-          'Tidak ada pakaian yang sesuai dengan pencarian atau filter.',
-        ),
-        findsOneWidget,
-      );
+    expect(find.text('Tidak ada pakaian yang sesuai dengan pencarian atau filter.'), findsOneWidget);
 
-      await tester.tap(find.text('Reset'));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
 
-      expect(requests, [
-        {'page': '1'},
-        {'page': '1', 'search': 'Jaket'},
-        {'page': '1', 'search': 'Jaket', 'category': 'outerwear'},
-        {'page': '2', 'search': 'Jaket', 'category': 'outerwear'},
-        {
-          'page': '1',
-          'search': 'Jaket',
-          'category': 'outerwear',
-          'condition': 'fair',
-        },
-        {'page': '1'},
-      ]);
-    },
-  );
+    expect(requests, [
+      {'page': '1'},
+      {'page': '1', 'search': 'Jaket'},
+      {'page': '1', 'search': 'Jaket', 'category': 'outerwear'},
+      {'page': '2', 'search': 'Jaket', 'category': 'outerwear'},
+      {'page': '1', 'search': 'Jaket', 'category': 'outerwear', 'condition': 'fair'},
+      {'page': '1'},
+    ]);
+  });
 }

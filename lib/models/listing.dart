@@ -74,12 +74,7 @@ class ListingPage {
   final String? previous;
   final List<Listing> listings;
 
-  const ListingPage({
-    required this.count,
-    required this.next,
-    required this.previous,
-    required this.listings,
-  });
+  const ListingPage({required this.count, required this.next, required this.previous, required this.listings});
 
   bool get hasNext => next != null;
   bool get hasPrevious => previous != null;
@@ -88,9 +83,7 @@ class ListingPage {
     count: json['count'] as int,
     next: json['next'] as String?,
     previous: json['previous'] as String?,
-    listings: (json['results'] as List<dynamic>)
-        .map((item) => Listing.fromJson(item as Map<String, dynamic>))
-        .toList(),
+    listings: (json['results'] as List<dynamic>).map((item) => Listing.fromJson(item as Map<String, dynamic>)).toList(),
   );
 }
 

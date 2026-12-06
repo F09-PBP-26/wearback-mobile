@@ -33,17 +33,11 @@ class ReviewPage {
   final bool hasNext;
   final List<Review> reviews;
 
-  const ReviewPage({
-    required this.count,
-    required this.hasNext,
-    required this.reviews,
-  });
+  const ReviewPage({required this.count, required this.hasNext, required this.reviews});
 
   factory ReviewPage.fromJson(Map<String, dynamic> json) => ReviewPage(
     count: json['count'] as int,
     hasNext: json['next'] != null,
-    reviews: (json['results'] as List)
-        .map((item) => Review.fromJson(Map<String, dynamic>.from(item as Map)))
-        .toList(),
+    reviews: (json['results'] as List).map((item) => Review.fromJson(Map<String, dynamic>.from(item as Map))).toList(),
   );
 }

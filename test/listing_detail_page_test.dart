@@ -44,9 +44,7 @@ Map<String, dynamic> detailJson({
 };
 
 void main() {
-  testWidgets('shows full listing detail and guest contact prompt', (
-    tester,
-  ) async {
+  testWidgets('shows full listing detail and guest contact prompt', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 568);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -61,9 +59,7 @@ void main() {
       }),
     );
 
-    await tester.pumpWidget(
-      MaterialApp(home: ListingDetailPage(listingId: 7, client: client)),
-    );
+    await tester.pumpWidget(MaterialApp(home: ListingDetailPage(listingId: 7, client: client)));
     await tester.pumpAndSettle();
 
     expect(requestedUri, Uri.parse('https://example.test/api/v1/listings/7/'));
@@ -82,9 +78,7 @@ void main() {
     expect(find.text('Login untuk melihat kontak penjual.'), findsOneWidget);
   });
 
-  testWidgets('handles fallback fields, sold-out state, and seller email', (
-    tester,
-  ) async {
+  testWidgets('handles fallback fields, sold-out state, and seller email', (tester) async {
     final client = ListingApiClient(
       listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
       client: MockClient(
@@ -109,9 +103,7 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(
-      MaterialApp(home: ListingDetailPage(listingId: 1, client: client)),
-    );
+    await tester.pumpWidget(MaterialApp(home: ListingDetailPage(listingId: 1, client: client)));
     await tester.pumpAndSettle();
 
     expect(find.text('Harga belum tersedia'), findsOneWidget);
@@ -136,9 +128,7 @@ void main() {
       }),
     );
 
-    await tester.pumpWidget(
-      MaterialApp(home: ListingDetailPage(listingId: 9, client: client)),
-    );
+    await tester.pumpWidget(MaterialApp(home: ListingDetailPage(listingId: 9, client: client)));
     await tester.pumpAndSettle();
     expect(find.text('Coba lagi'), findsOneWidget);
 

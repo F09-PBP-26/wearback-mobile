@@ -30,9 +30,7 @@ class _CatalogPageState extends State<CatalogPage> {
   void initState() {
     super.initState();
     _ownsClient = widget.client == null;
-    _client =
-        widget.client ??
-        ListingApiClient(listEndpoint: ApiConfig.listingsEndpoint);
+    _client = widget.client ?? ListingApiClient(listEndpoint: ApiConfig.listingsEndpoint);
     _load(1);
   }
 
@@ -74,9 +72,7 @@ class _CatalogPageState extends State<CatalogPage> {
   }
 
   void _updateFilter(ListingFilter next) {
-    if (next.search == _filter.search &&
-        next.category == _filter.category &&
-        next.condition == _filter.condition) {
+    if (next.search == _filter.search && next.category == _filter.category && next.condition == _filter.condition) {
       return;
     }
     _filter = next;
@@ -84,11 +80,7 @@ class _CatalogPageState extends State<CatalogPage> {
   }
 
   void _submitSearch() => _updateFilter(
-    ListingFilter(
-      search: _searchController.text.trim(),
-      category: _filter.category,
-      condition: _filter.condition,
-    ),
+    ListingFilter(search: _searchController.text.trim(), category: _filter.category, condition: _filter.condition),
   );
 
   void _resetFilters() {
@@ -107,12 +99,7 @@ class _CatalogPageState extends State<CatalogPage> {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  'Jelajahi pakaian',
-                  style: theme.textTheme.headlineSmall,
-                ),
-              ),
+              Expanded(child: Text('Jelajahi pakaian', style: theme.textTheme.headlineSmall)),
               IconButton(
                 tooltip: 'Muat ulang',
                 onPressed: _loading ? null : () => _load(_page),
@@ -132,23 +119,14 @@ class _CatalogPageState extends State<CatalogPage> {
               hintText: 'Cari nama pakaian...',
               isDense: true,
               border: const OutlineInputBorder(),
-              prefixIcon: IconButton(
-                tooltip: 'Cari',
-                onPressed: _submitSearch,
-                icon: const Icon(Icons.search),
-              ),
+              prefixIcon: IconButton(tooltip: 'Cari', onPressed: _submitSearch, icon: const Icon(Icons.search)),
               suffixIcon: _searchController.text.isNotEmpty
                   ? IconButton(
                       tooltip: 'Hapus pencarian',
                       onPressed: () {
                         _searchController.clear();
                         setState(() {});
-                        _updateFilter(
-                          ListingFilter(
-                            category: _filter.category,
-                            condition: _filter.condition,
-                          ),
-                        );
+                        _updateFilter(ListingFilter(category: _filter.category, condition: _filter.condition));
                       },
                       icon: const Icon(Icons.clear),
                     )
@@ -165,12 +143,8 @@ class _CatalogPageState extends State<CatalogPage> {
                   child: ChoiceChip(
                     label: const Text('Semua'),
                     selected: _filter.category == null,
-                    onSelected: (_) => _updateFilter(
-                      ListingFilter(
-                        search: _filter.search,
-                        condition: _filter.condition,
-                      ),
-                    ),
+                    onSelected: (_) =>
+                        _updateFilter(ListingFilter(search: _filter.search, condition: _filter.condition)),
                   ),
                 ),
                 for (final choice in ListingFilter.categories)
@@ -180,11 +154,7 @@ class _CatalogPageState extends State<CatalogPage> {
                       label: Text(choice.label),
                       selected: _filter.category == choice.value,
                       onSelected: (_) => _updateFilter(
-                        ListingFilter(
-                          search: _filter.search,
-                          category: choice.value,
-                          condition: _filter.condition,
-                        ),
+                        ListingFilter(search: _filter.search, category: choice.value, condition: _filter.condition),
                       ),
                     ),
                   ),
@@ -199,30 +169,15 @@ class _CatalogPageState extends State<CatalogPage> {
               DropdownButton<String?>(
                 value: _filter.condition,
                 items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('Semua'),
-                  ),
+                  const DropdownMenuItem<String?>(value: null, child: Text('Semua')),
                   for (final choice in ListingFilter.conditions)
-                    DropdownMenuItem<String?>(
-                      value: choice.value,
-                      child: Text(choice.label),
-                    ),
+                    DropdownMenuItem<String?>(value: choice.value, child: Text(choice.label)),
                 ],
-                onChanged: (value) => _updateFilter(
-                  ListingFilter(
-                    search: _filter.search,
-                    category: _filter.category,
-                    condition: value,
-                  ),
-                ),
+                onChanged: (value) =>
+                    _updateFilter(ListingFilter(search: _filter.search, category: _filter.category, condition: value)),
               ),
               const Spacer(),
-              if (_filter.isActive)
-                TextButton(
-                  onPressed: _resetFilters,
-                  child: const Text('Reset'),
-                ),
+              if (_filter.isActive) TextButton(onPressed: _resetFilters, child: const Text('Reset')),
             ],
           ),
           const SizedBox(height: 12),
@@ -232,10 +187,7 @@ class _CatalogPageState extends State<CatalogPage> {
             Text(_error!, textAlign: TextAlign.center),
             const SizedBox(height: 8),
             Center(
-              child: OutlinedButton(
-                onPressed: () => _load(_page),
-                child: const Text('Coba lagi'),
-              ),
+              child: OutlinedButton(onPressed: () => _load(_page), child: const Text('Coba lagi')),
             ),
           ] else if (_data != null) ...[
             Text('${_data!.count} pakaian', style: theme.textTheme.titleMedium),
@@ -253,10 +205,7 @@ class _CatalogPageState extends State<CatalogPage> {
                     ),
                     if (_filter.isActive) ...[
                       const SizedBox(height: 12),
-                      OutlinedButton(
-                        onPressed: _resetFilters,
-                        child: const Text('Reset filter'),
-                      ),
+                      OutlinedButton(onPressed: _resetFilters, child: const Text('Reset filter')),
                     ],
                   ],
                 ),
@@ -268,9 +217,7 @@ class _CatalogPageState extends State<CatalogPage> {
                 children: [
                   IconButton(
                     tooltip: 'Halaman sebelumnya',
-                    onPressed: _data!.hasPrevious
-                        ? () => _load(_page - 1)
-                        : null,
+                    onPressed: _data!.hasPrevious ? () => _load(_page - 1) : null,
                     icon: const Icon(Icons.chevron_left),
                   ),
                   Text('Halaman $_page'),
@@ -297,8 +244,7 @@ class _CatalogPageState extends State<CatalogPage> {
           Navigator.push(
             context,
             MaterialPageRoute<void>(
-              builder: (_) =>
-                  ListingDetailPage(listingId: listing.id, client: _client),
+              builder: (_) => ListingDetailPage(listingId: listing.id, client: _client),
             ),
           );
         },
@@ -309,11 +255,7 @@ class _CatalogPageState extends State<CatalogPage> {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: SizedBox(
-                  width: 88,
-                  height: 100,
-                  child: ListingImage(imageUrl: listing.imageUrl),
-                ),
+                child: SizedBox(width: 88, height: 100, child: ListingImage(imageUrl: listing.imageUrl)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -334,15 +276,9 @@ class _CatalogPageState extends State<CatalogPage> {
                       style: theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      formatListingPrice(listing.price),
-                      style: theme.textTheme.titleSmall,
-                    ),
+                    Text(formatListingPrice(listing.price), style: theme.textTheme.titleSmall),
                     const SizedBox(height: 4),
-                    Text(
-                      listing.isAvailable ? 'Tersedia' : 'Tidak tersedia',
-                      style: theme.textTheme.bodySmall,
-                    ),
+                    Text(listing.isAvailable ? 'Tersedia' : 'Tidak tersedia', style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),

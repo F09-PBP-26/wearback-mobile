@@ -6,8 +6,6 @@ class AccountPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ModulePlaceholder(
-      'Login dan pengaturan profil sedang disiapkan.',
-    );
+    return const ModulePlaceholder('Login dan pengaturan profil sedang disiapkan.');
   }
 }

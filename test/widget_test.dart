@@ -11,9 +11,7 @@ import 'package:wearback_mobile/pages/dropoff_page.dart';
 import 'package:wearback_mobile/services/listing_service.dart';
 
 void main() {
-  testWidgets('Drawer opens each module in the current README scope', (
-    tester,
-  ) async {
+  testWidgets('Drawer opens each module in the current README scope', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 568);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -21,12 +19,7 @@ void main() {
 
     final catalogClient = ListingApiClient(
       listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
-      client: MockClient(
-        (_) async => http.Response(
-          '{"count":0,"next":null,"previous":null,"results":[]}',
-          200,
-        ),
-      ),
+      client: MockClient((_) async => http.Response('{"count":0,"next":null,"previous":null,"results":[]}', 200)),
     );
     await tester.pumpWidget(WearBackApp(catalogClient: catalogClient));
 
