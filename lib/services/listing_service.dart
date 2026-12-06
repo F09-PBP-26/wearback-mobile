@@ -27,7 +27,6 @@ class ListingApiException implements Exception {
 class ListingApiClient {
   final Uri listEndpoint;
   final http.Client _client;
-  final bool _ownsClient;
   final ListingHeadersProvider? headersProvider;
   final Duration timeout;
 
@@ -36,32 +35,25 @@ class ListingApiClient {
     http.Client? client,
     this.headersProvider,
     this.timeout = const Duration(seconds: 15),
-  }) : _client = client ?? http.Client(),
-       _ownsClient = client == null {
-    if (!['http', 'https'].contains(listEndpoint.scheme) ||
-        listEndpoint.host.isEmpty ||
-        !listEndpoint.path.endsWith('/') ||
-        listEndpoint.hasQuery ||
-        listEndpoint.hasFragment) {
-      throw ArgumentError.value(listEndpoint, 'listEndpoint');
-    }
-  }
+  }) : _client = client ?? http.Client();
 
-  /// Close only the HTTP client created by this instance.
-  void close() {
-    if (_ownsClient) _client.close();
-  }
+  void close() => _client.close();
 
-  Future<ListingPage> fetchListings({int page = 1}) async {
+  Future<ListingPage> fetchListings({
+    int page = 1,
+    ListingFilter filter = const ListingFilter(),
+  }) async {
     if (page < 1) throw ArgumentError.value(page, 'page');
-    final uri = listEndpoint.replace(queryParameters: {'page': '$page'});
+    final uri = listEndpoint.replace(
+      queryParameters: filter.toQueryParameters(page: page),
+    );
     final data = await _send('GET', uri, expectedStatus: 200);
-    return _parse(() => ListingPage.fromJson(data as Map<String, dynamic>));
+    return _parsePage(data);
   }
 
   Future<Listing> fetchListing(int id) async {
     final data = await _send('GET', _detailUri(id), expectedStatus: 200);
-    return _parse(() => Listing.fromJson(data as Map<String, dynamic>));
+    return _parseListing(data);
   }
 
   Future<Listing> createListing(ListingInput input) async {
@@ -71,7 +63,7 @@ class ListingApiClient {
       body: input.toJson(),
       expectedStatus: 201,
     );
-    return _parse(() => Listing.fromJson(data as Map<String, dynamic>));
+    return _parseListing(data);
   }
 
   Future<Listing> updateListing(int id, ListingInput input) async {
@@ -81,7 +73,7 @@ class ListingApiClient {
       body: input.toJson(),
       expectedStatus: 200,
     );
-    return _parse(() => Listing.fromJson(data as Map<String, dynamic>));
+    return _parseListing(data);
   }
 
   Future<void> deleteListing(int id) async {
@@ -93,9 +85,19 @@ class ListingApiClient {
     return listEndpoint.resolve('$id/');
   }
 
-  T _parse<T>(T Function() parse) {
+  ListingPage _parsePage(dynamic data) {
     try {
-      return parse();
+      return ListingPage.fromJson(data as Map<String, dynamic>);
+    } on FormatException {
+      throw const ListingApiException('Format data listing tidak sesuai.');
+    } on TypeError {
+      throw const ListingApiException('Format data listing tidak sesuai.');
+    }
+  }
+
+  Listing _parseListing(dynamic data) {
+    try {
+      return Listing.fromJson(data as Map<String, dynamic>);
     } on FormatException {
       throw const ListingApiException('Format data listing tidak sesuai.');
     } on TypeError {
@@ -120,10 +122,8 @@ class ListingApiClient {
         });
       if (body != null) request.body = jsonEncode(body);
 
-      final response = await (() async {
-        final streamed = await _client.send(request);
-        return http.Response.fromStream(streamed);
-      })().timeout(timeout);
+      final streamed = await _client.send(request).timeout(timeout);
+      final response = await http.Response.fromStream(streamed);
 
       if (response.statusCode != expectedStatus) {
         throw _responseError(response);

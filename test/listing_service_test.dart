@@ -65,6 +65,51 @@ void main() {
   );
 
   test(
+    'sends search, category, and condition query parameters when provided',
+    () async {
+      final seenParams = <Map<String, String>>[];
+      final client = ListingApiClient(
+        listEndpoint: Uri.parse(endpoint),
+        client: MockClient((request) async {
+          seenParams.add(request.url.queryParameters);
+          return http.Response(
+            jsonEncode({
+              'count': 1,
+              'next': null,
+              'previous': null,
+              'results': [listingJson()],
+            }),
+            200,
+          );
+        }),
+      );
+
+      await client.fetchListings(
+        page: 1,
+        filter: const ListingFilter(
+          search: '  denim  ',
+          category: 'outerwear',
+          condition: 'great',
+        ),
+      );
+      await client.fetchListings(
+        page: 1,
+        filter: const ListingFilter(search: '   '),
+      );
+
+      expect(seenParams, [
+        {
+          'page': '1',
+          'search': 'denim',
+          'category': 'outerwear',
+          'condition': 'great',
+        },
+        {'page': '1'},
+      ]);
+    },
+  );
+
+  test(
     'sends session and CSRF headers for create, update, and delete',
     () async {
       final methods = <String>[];
