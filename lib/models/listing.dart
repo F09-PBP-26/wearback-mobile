@@ -164,11 +164,7 @@ class ListingFilter {
   final String? category;
   final String? condition;
 
-  const ListingFilter({
-    this.search = '',
-    this.category,
-    this.condition,
-  });
+  const ListingFilter({this.search = '', this.category, this.condition});
 
   bool get isActive =>
       search.trim().isNotEmpty ||
