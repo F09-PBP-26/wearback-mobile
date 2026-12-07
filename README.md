@@ -8,17 +8,6 @@ WearBack Mobile merupakan aplikasi Flutter yang terhubung ke [situs web WearBack
 
 Proyek ini dibuat untuk memenuhi tugas **Proyek Akhir Semester - Pemrograman Berbasis Platform (CSGE602022)**, Fakultas Ilmu Komputer, Universitas Indonesia, Semester Gasal 2026/2027, dengan tema **Sustainable Living** (subtema: **Slow Fashion & Conscious Shopping**).
 
-### Manfaat bagi Masyarakat
-
-- Mengurangi limbah tekstil dengan memperpanjang siklus pakai pakaian.
-- Membuka peluang penghasilan tambahan bagi penjual pakaian bekas.
-- Menyediakan alternatif belanja fashion yang lebih terjangkau dan berkelanjutan.
-- Memudahkan pengguna menemukan titik drop-off/mitra pengiriman terdekat.
-
-### Status Pengembangan
-
-Menu samping Flutter menyediakan navigasi modul, termasuk halaman dasar Ulasan & Rating. Halaman ulasan belum mengambil data dari backend. API daftar ulasan pada Django lokal sudah diverifikasi mengembalikan HTTP 200 setelah login; status deployment API di PWS belum diverifikasi. Modul lain mengikuti pembagian di bawah dan status implementasinya perlu dikonfirmasi oleh masing-masing PIC. Fitur website tidak otomatis berarti fitur Flutter sudah selesai.
-
 ## Anggota Kelompok
 
 | Nama | NPM |
@@ -89,7 +78,7 @@ Interaksi pengguna pada halaman Flutter
 4. Untuk tindakan seperti membuat listing, mengirim ulasan, mengajukan penawaran, atau mengubah profil, Flutter mengirimkan data melalui metode HTTP sesuai kontrak endpoint.
 5. Backend memvalidasi permintaan dan menyimpan perubahan. Flutter menggunakan respons atau memuat ulang data terkait untuk memperbarui tampilan.
 
-Permintaan yang memerlukan login menyertakan informasi autentikasi sesuai mekanisme yang ditetapkan backend. Kontrak autentikasi dan konfigurasi alamat API akan didokumentasikan ketika implementasinya tersedia.
+Katalog publik menggunakan `/api/v1/listings/` tanpa login. Alamat backend diambil dari `WEARBACK_API_BASE_URL` saat build, dengan nilai bawaan situs PWS. Klien listing menerima header sesi dan CSRF dari modul autentikasi untuk operasi penjual; integrasi login bersama belum tersedia.
 
 ### Integrasi Antarmodul
 
@@ -107,6 +96,63 @@ Konvensi backend pada README website yang diberikan memakai awalan `/api/v1/`, a
 | GET | `/api/reviews/<id>/` | Detail ulasan milik pengguna | Sesi login | Kode tersedia; uji manual detail belum dikonfirmasi |
 
 API tambah/edit/hapus ulasan dan integrasi sesi pada Flutter belum selesai. Endpoint modul lainnya perlu didokumentasikan oleh PIC masing-masing setelah diverifikasi. Status API lokal tidak menyatakan API sudah di-deploy ke PWS.
+
+## Struktur Proyek (`lib/`)
+
+Kode aplikasi di dalam `lib/` disusun dengan pendekatan **feature-first** agar setiap modul memiliki batas kepemilikan yang jelas dan meminimalkan konflik saat pengembangan paralel:
+
+```text
+lib/
+├── main.dart
+├── core/                          # Kode bersama lintas modul (konfigurasi, navigasi, widget umum)
+│   ├── config/
+│   │   └── api_config.dart
+│   ├── navigation/
+│   │   └── module_shell.dart
+│   └── widgets/
+│       └── module_placeholder.dart
+└── features/                      # Satu direktori per fitur/modul
+    ├── account/
+    │   └── screens/
+    │       └── account_screen.dart
+    ├── auctions/
+    │   └── screens/
+    │       ├── auction_browsing_screen.dart
+    │       ├── auction_detail_screen.dart
+    │       └── seller_auctions_screen.dart
+    ├── dropoff/
+    │   ├── models/
+    │   │   └── dropoff_place.dart
+    │   ├── screens/
+    │   │   └── dropoff_screen.dart
+    │   └── services/
+    │       └── dropoff_service.dart
+    ├── listings/
+    │   ├── models/
+    │   │   └── listing.dart
+    │   ├── screens/
+    │   │   ├── catalog_screen.dart
+    │   │   └── listing_detail_screen.dart
+    │   ├── services/
+    │   │   └── listing_service.dart
+    │   └── widgets/
+    │       └── listing_display.dart
+    ├── reviews/
+    │   ├── models/
+    │   │   └── review.dart
+    │   ├── screens/
+    │   │   └── review_list_screen.dart
+    │   └── services/
+    │       └── review_service.dart
+    └── transactions/
+        └── screens/
+            └── transaction_history_screen.dart
+```
+
+Konvensi penempatan file:
+
+- **`lib/core/`** menyimpan konfigurasi API, kerangka navigasi utama (`ModuleShell`), dan komponen bersama yang dipakai lebih dari satu fitur.
+- **`lib/features/<fitur>/`** mengelompokkan file per modul ke dalam `screens/` (dengan penamaan `*_screen.dart`), `models/`, `services/`, dan `widgets/` sesuai kebutuhan fitur (tidak perlu membuat subfolder kosong sebelum file dibutuhkan).
 
 ## Cara Menjalankan Proyek
 
@@ -149,7 +195,7 @@ API tambah/edit/hapus ulasan dan integrasi sesi pada Flutter belum selesai. Endp
    flutter run
    ```
 
-Aplikasi membuka Eksplorasi Lelang. Buka menu samping untuk memilih modul atau membuka Ulasan & Rating. Aplikasi belum memiliki konfigurasi alamat API maupun koneksi ke PWS. Setelah integrasi tersedia, panduan ini akan dilengkapi dengan konfigurasi backend yang benar-benar digunakan oleh kode.
+Aplikasi membuka katalog publik dan meminta data dari `https://hudzaifah51-wearback.pws.cs.ui.ac.id/api/v1/listings/` secara bawaan. Untuk memakai backend lain, jalankan dengan `flutter run --dart-define=WEARBACK_API_BASE_URL=https://alamat-backend` (isi alamat dasar, tanpa `/api/v1/`). Jika endpoint belum tersedia, katalog menampilkan pesan gagal dan tombol untuk mencoba lagi. Buka menu samping untuk memilih modul lain.
 
 Untuk menyiapkan backend lokal, ikuti [petunjuk instalasi pada README Django](https://github.com/F09-PBP-26/wearback/blob/main/README.md). Backend Django dikelola di repositori terpisah.
 
@@ -160,7 +206,7 @@ flutter analyze
 flutter test
 ```
 
-Tes widget mencakup navigasi modul melalui menu samping dan akses ke halaman Ulasan & Rating.
+Tes widget mencakup navigasi modul, katalog publik dan paginasi, serta akses ke halaman Ulasan & Rating.
 
 ### Membangun APK
 

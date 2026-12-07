@@ -1,11 +1,10 @@
-
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import 'package:wearback_mobile/services/dropoff_service.dart';
+import 'package:wearback_mobile/features/dropoff/services/dropoff_service.dart';
 
 void main() {
   group('DropoffService Tests', () {
@@ -14,10 +13,7 @@ void main() {
       final mockClient = MockClient((request) async {
         expect(request.method, 'POST');
 
-        expect(
-          request.url.toString(),
-          'https://overpass-api.de/api/interpreter',
-        );
+        expect(request.url.toString(), 'https://overpass-api.de/api/interpreter');
 
         return http.Response(
           jsonEncode({
@@ -27,32 +23,21 @@ void main() {
                 'id': 101,
                 'lat': -6.210000,
                 'lon': 106.816666,
-                'tags': {
-                  'name': 'Kantor Pos Jauh',
-                  'amenity': 'post_office',
-                  'addr:city': 'Jakarta',
-                },
+                'tags': {'name': 'Kantor Pos Jauh', 'amenity': 'post_office', 'addr:city': 'Jakarta'},
               },
               {
                 'type': 'node',
                 'id': 102,
                 'lat': -6.200000,
                 'lon': 106.816666,
-                'tags': {
-                  'name': 'Kantor Pos Terdekat',
-                  'amenity': 'post_office',
-                  'addr:city': 'Jakarta',
-                },
+                'tags': {'name': 'Kantor Pos Terdekat', 'amenity': 'post_office', 'addr:city': 'Jakarta'},
               },
               {
                 'type': 'node',
                 'id': 103,
                 'lat': -6.205000,
                 'lon': 106.816666,
-                'tags': {
-                  'name': 'Parcel Point',
-                  'parcel_pickup': 'yes',
-                },
+                'tags': {'name': 'Parcel Point', 'parcel_pickup': 'yes'},
               },
             ],
           }),
@@ -92,18 +77,14 @@ void main() {
               {
                 'type': 'node',
                 'id': 201,
-                'tags': {
-                  'name': 'Lokasi Tanpa Koordinat',
-                },
+                'tags': {'name': 'Lokasi Tanpa Koordinat'},
               },
               {
                 'type': 'node',
                 'id': 202,
                 'lat': -6.200000,
                 'lon': 106.816666,
-                'tags': {
-                  'name': 'Lokasi Valid',
-                },
+                'tags': {'name': 'Lokasi Valid'},
               },
             ],
           }),
@@ -113,10 +94,7 @@ void main() {
 
       final service = DropoffService(client: mockClient);
 
-      final places = await service.getNearbyDropoffPlaces(
-        latitude: -6.200000,
-        longitude: 106.816666,
-      );
+      final places = await service.getNearbyDropoffPlaces(latitude: -6.200000, longitude: 106.816666);
 
       expect(places.length, 1);
       expect(places.first.name, 'Lokasi Valid');
@@ -125,43 +103,25 @@ void main() {
     // TEST 3: Menangani HTTP error.
     test('Menangani HTTP error dari Overpass API', () async {
       final mockClient = MockClient((request) async {
-        return http.Response(
-          'Internal Server Error',
-          500,
-        );
+        return http.Response('Internal Server Error', 500);
       });
 
       final service = DropoffService(client: mockClient);
 
-      expect(
-        service.getNearbyDropoffPlaces(
-          latitude: -6.200000,
-          longitude: 106.816666,
-        ),
-        throwsA(isA<Exception>()),
-      );
+      expect(service.getNearbyDropoffPlaces(latitude: -6.200000, longitude: 106.816666), throwsA(isA<Exception>()));
     });
 
     // TEST 4: Mengembalikan list kosong.
     test('Mengembalikan list kosong jika tidak ada lokasi', () async {
       final mockClient = MockClient((request) async {
-        return http.Response(
-          jsonEncode({
-            'elements': [],
-          }),
-          200,
-        );
+        return http.Response(jsonEncode({'elements': <Map<String, dynamic>>[]}), 200);
       });
 
       final service = DropoffService(client: mockClient);
 
-      final places = await service.getNearbyDropoffPlaces(
-        latitude: -6.200000,
-        longitude: 106.816666,
-      );
+      final places = await service.getNearbyDropoffPlaces(latitude: -6.200000, longitude: 106.816666);
 
       expect(places, isEmpty);
     });
   });
 }
-
