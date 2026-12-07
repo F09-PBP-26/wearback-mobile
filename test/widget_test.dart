@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:wearback_mobile/features/account/screens/account_screen.dart';
+import 'package:wearback_mobile/features/dropoff/screens/dropoff_screen.dart';
+import 'package:wearback_mobile/features/listings/screens/catalog_screen.dart';
+import 'package:wearback_mobile/features/listings/services/listing_service.dart';
+import 'package:wearback_mobile/features/reviews/screens/review_list_screen.dart';
+import 'package:wearback_mobile/features/transactions/screens/transaction_history_screen.dart';
 import 'package:wearback_mobile/main.dart';
-import 'package:wearback_mobile/pages/account_page.dart';
-import 'package:wearback_mobile/pages/transaction_history_page.dart';
-import 'package:wearback_mobile/screens/reviews/review_list_page.dart';
-import 'package:wearback_mobile/screens/listings/catalog_page.dart';
-import 'package:wearback_mobile/pages/dropoff_page.dart';
-import 'package:wearback_mobile/services/listing_service.dart';
 
 void main() {
   testWidgets('Drawer opens each module in the current README scope', (tester) async {
@@ -24,11 +24,11 @@ void main() {
     await tester.pumpWidget(WearBackApp(catalogClient: catalogClient));
 
     const modules = {
-      'Autentikasi, Profil & Auction': AccountPage,
-      'Katalog & Listing Pakaian': CatalogPage,
-      'Ulasan & Rating Penjual': ReviewListPage,
-      'Transaksi & Riwayat': TransactionHistoryPage,
-      'Lokasi Drop-off & Pengiriman': DropoffPage,
+      'Autentikasi, Profil & Auction': AccountScreen,
+      'Katalog & Listing Pakaian': CatalogScreen,
+      'Ulasan & Rating Penjual': ReviewListScreen,
+      'Transaksi & Riwayat': TransactionHistoryScreen,
+      'Lokasi Drop-off & Pengiriman': DropoffScreen,
     };
     final scaffold = tester.state<ScaffoldState>(find.byType(Scaffold));
     final drawer = find.byType(Drawer);

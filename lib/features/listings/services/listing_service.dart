@@ -2,8 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
-
-import '../models/listing.dart';
+import 'package:wearback_mobile/features/listings/models/listing.dart';
 
 typedef ListingHeadersProvider = FutureOr<Map<String, String>> Function();
 

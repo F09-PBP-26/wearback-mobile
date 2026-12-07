@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:wearback_mobile/pages/account_page.dart';
-import 'package:wearback_mobile/pages/transaction_history_page.dart';
-import 'package:wearback_mobile/screens/reviews/review_list_page.dart';
-import 'package:wearback_mobile/screens/listings/catalog_page.dart';
-import 'package:wearback_mobile/pages/dropoff_page.dart';
-import 'package:wearback_mobile/services/listing_service.dart';
+import 'package:wearback_mobile/features/account/screens/account_screen.dart';
+import 'package:wearback_mobile/features/dropoff/screens/dropoff_screen.dart';
+import 'package:wearback_mobile/features/listings/screens/catalog_screen.dart';
+import 'package:wearback_mobile/features/listings/services/listing_service.dart';
+import 'package:wearback_mobile/features/reviews/screens/review_list_screen.dart';
+import 'package:wearback_mobile/features/transactions/screens/transaction_history_screen.dart';
 
 enum _Module {
   accountAndAuction('Autentikasi, Profil & Auction', Icons.person_outline),
@@ -31,12 +31,12 @@ class ModuleShell extends StatefulWidget {
 class _ModuleShellState extends State<ModuleShell> {
   _Module _selectedModule = _Module.catalog;
 
-  Widget _pageFor(_Module module) => switch (module) {
-    _Module.accountAndAuction => const AccountPage(),
-    _Module.catalog => CatalogPage(client: widget.catalogClient),
-    _Module.reviews => const ReviewListPage(),
-    _Module.transactions => const TransactionHistoryPage(),
-    _Module.dropOff => const DropoffPage(),
+  Widget _screenFor(_Module module) => switch (module) {
+    _Module.accountAndAuction => const AccountScreen(),
+    _Module.catalog => CatalogScreen(client: widget.catalogClient),
+    _Module.reviews => const ReviewListScreen(),
+    _Module.transactions => const TransactionHistoryScreen(),
+    _Module.dropOff => const DropoffScreen(),
   };
 
   @override
@@ -71,7 +71,7 @@ class _ModuleShellState extends State<ModuleShell> {
           ),
         ),
       ),
-      body: SafeArea(child: _pageFor(_selectedModule)),
+      body: SafeArea(child: _screenFor(_selectedModule)),
     );
   }
 }

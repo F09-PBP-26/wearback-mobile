@@ -1,21 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:wearback_mobile/core/config/api_config.dart';
+import 'package:wearback_mobile/features/listings/models/listing.dart';
+import 'package:wearback_mobile/features/listings/services/listing_service.dart';
+import 'package:wearback_mobile/features/listings/widgets/listing_display.dart';
 
-import '../../config/api_config.dart';
-import '../../models/listing.dart';
-import '../../services/listing_service.dart';
-import 'listing_display.dart';
-
-class ListingDetailPage extends StatefulWidget {
+class ListingDetailScreen extends StatefulWidget {
   final int listingId;
   final ListingApiClient? client;
 
-  const ListingDetailPage({super.key, required this.listingId, this.client});
+  const ListingDetailScreen({super.key, required this.listingId, this.client});
 
   @override
-  State<ListingDetailPage> createState() => _ListingDetailPageState();
+  State<ListingDetailScreen> createState() => _ListingDetailScreenState();
 }
 
-class _ListingDetailPageState extends State<ListingDetailPage> {
+class _ListingDetailScreenState extends State<ListingDetailScreen> {
   late final ListingApiClient _client;
   late final bool _ownsClient;
   Listing? _listing;

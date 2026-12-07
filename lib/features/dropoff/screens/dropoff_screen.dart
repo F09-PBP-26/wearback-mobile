@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-class DropoffPage extends StatelessWidget {
-  const DropoffPage({super.key});
+class DropoffScreen extends StatelessWidget {
+  const DropoffScreen({super.key});
 
   @override
   Widget build(BuildContext context) {

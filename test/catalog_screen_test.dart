@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:wearback_mobile/screens/listings/catalog_page.dart';
-import 'package:wearback_mobile/services/listing_service.dart';
+import 'package:wearback_mobile/features/listings/screens/catalog_screen.dart';
+import 'package:wearback_mobile/features/listings/services/listing_service.dart';
 
 Map<String, dynamic> listingJson(int id, String name, String? price) => {
   'id': id,
@@ -57,7 +57,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: CatalogPage(client: client)),
+        home: Scaffold(body: CatalogScreen(client: client)),
       ),
     );
     await tester.pumpAndSettle();
@@ -88,7 +88,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: CatalogPage(client: client)),
+        home: Scaffold(body: CatalogScreen(client: client)),
       ),
     );
     await tester.pumpAndSettle();
@@ -124,7 +124,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: CatalogPage(client: client)),
+        home: Scaffold(body: CatalogScreen(client: client)),
       ),
     );
     await tester.pumpAndSettle();
@@ -158,7 +158,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: CatalogPage(client: client)),
+        home: Scaffold(body: CatalogScreen(client: client)),
       ),
     );
     await tester.pumpAndSettle();

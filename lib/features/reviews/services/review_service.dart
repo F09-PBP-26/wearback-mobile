@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import '../models/review.dart';
+import 'package:wearback_mobile/features/reviews/models/review.dart';
 
 // Modul autentikasi memasok fungsi GET yang membawa sesi pengguna bersama.
 // Fungsi tersebut harus meminta JSON, bukan halaman HTML.

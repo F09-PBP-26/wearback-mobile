@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:wearback_mobile/models/listing.dart';
-import 'package:wearback_mobile/services/listing_service.dart';
+import 'package:wearback_mobile/features/listings/models/listing.dart';
+import 'package:wearback_mobile/features/listings/services/listing_service.dart';
 
 const endpoint = 'https://wearback.example/api/v1/listings/';
 

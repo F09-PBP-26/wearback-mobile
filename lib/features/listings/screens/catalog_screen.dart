@@ -1,21 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:wearback_mobile/core/config/api_config.dart';
+import 'package:wearback_mobile/features/listings/models/listing.dart';
+import 'package:wearback_mobile/features/listings/screens/listing_detail_screen.dart';
+import 'package:wearback_mobile/features/listings/services/listing_service.dart';
+import 'package:wearback_mobile/features/listings/widgets/listing_display.dart';
 
-import '../../config/api_config.dart';
-import '../../models/listing.dart';
-import '../../services/listing_service.dart';
-import 'listing_detail_page.dart';
-import 'listing_display.dart';
-
-class CatalogPage extends StatefulWidget {
+class CatalogScreen extends StatefulWidget {
   final ListingApiClient? client;
 
-  const CatalogPage({super.key, this.client});
+  const CatalogScreen({super.key, this.client});
 
   @override
-  State<CatalogPage> createState() => _CatalogPageState();
+  State<CatalogScreen> createState() => _CatalogScreenState();
 }
 
-class _CatalogPageState extends State<CatalogPage> {
+class _CatalogScreenState extends State<CatalogScreen> {
   late final ListingApiClient _client;
   late final bool _ownsClient;
   final TextEditingController _searchController = TextEditingController();
@@ -244,7 +243,7 @@ class _CatalogPageState extends State<CatalogPage> {
           Navigator.push(
             context,
             MaterialPageRoute<void>(
-              builder: (_) => ListingDetailPage(listingId: listing.id, client: _client),
+              builder: (_) => ListingDetailScreen(listingId: listing.id, client: _client),
             ),
           );
         },

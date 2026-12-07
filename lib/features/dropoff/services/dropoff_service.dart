@@ -2,25 +2,7 @@ import 'dart:convert';
 
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
-
-/// Model untuk menyimpan informasi titik layanan drop-off.
-class DropoffPlace {
-  final int id;
-  final String name;
-  final double latitude;
-  final double longitude;
-  final String address;
-  final double distanceInMeters;
-
-  const DropoffPlace({
-    required this.id,
-    required this.name,
-    required this.latitude,
-    required this.longitude,
-    required this.address,
-    required this.distanceInMeters,
-  });
-}
+import 'package:wearback_mobile/features/dropoff/models/dropoff_place.dart';
 
 /// Service untuk mengambil lokasi layanan pengiriman
 /// dari OpenStreetMap menggunakan Overpass API.
