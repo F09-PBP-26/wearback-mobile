@@ -19,6 +19,7 @@ jobs:
       flutter_version: '3.47.9'
       min_coverage: 0
       timeout_minutes: 15
+      format_line_length: '120'
 
   build_apk:
     needs: build
