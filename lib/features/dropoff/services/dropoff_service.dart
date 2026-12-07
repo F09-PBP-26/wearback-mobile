@@ -73,12 +73,14 @@ class DropoffService {
       for (final element in elements) {
         final Map<String, dynamic> item = Map<String, dynamic>.from(element as Map);
 
-        final Map<String, dynamic> tags = Map<String, dynamic>.from(item['tags'] ?? {});
+        final Map<String, dynamic> tags = item['tags'] is Map
+            ? Map<String, dynamic>.from(item['tags'] as Map<dynamic, dynamic>)
+            : <String, dynamic>{};
 
         // Node memiliki koordinat langsung.
         // Way dan relation menggunakan koordinat center.
-        final Map<String, dynamic> coordinates = item['center'] != null
-            ? Map<String, dynamic>.from(item['center'])
+        final Map<String, dynamic> coordinates = item['center'] is Map
+            ? Map<String, dynamic>.from(item['center'] as Map<dynamic, dynamic>)
             : item;
 
         final double? placeLatitude = (coordinates['lat'] as num?)?.toDouble();
@@ -94,7 +96,7 @@ class DropoffService {
         final double distance = Geolocator.distanceBetween(latitude, longitude, placeLatitude, placeLongitude);
 
         // Mengambil nama lokasi.
-        final String name = tags['name'] ?? tags['operator'] ?? 'Titik layanan pengiriman';
+        final String name = (tags['name'] ?? tags['operator'])?.toString() ?? 'Titik layanan pengiriman';
 
         // Mengambil informasi alamat.
         final List<String> addressParts = [

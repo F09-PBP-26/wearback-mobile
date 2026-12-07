@@ -114,7 +114,7 @@ void main() {
     // TEST 4: Mengembalikan list kosong.
     test('Mengembalikan list kosong jika tidak ada lokasi', () async {
       final mockClient = MockClient((request) async {
-        return http.Response(jsonEncode({'elements': []}), 200);
+        return http.Response(jsonEncode({'elements': <Map<String, dynamic>>[]}), 200);
       });
 
       final service = DropoffService(client: mockClient);
