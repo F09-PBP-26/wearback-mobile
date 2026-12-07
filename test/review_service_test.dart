@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wearback_mobile/services/review_service.dart';
+import 'package:wearback_mobile/features/reviews/services/review_service.dart';
 
 void main() {
   test('Membaca pagination JSON dan mengirim nomor halaman', () async {

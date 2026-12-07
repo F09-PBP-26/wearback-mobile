@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:wearback_mobile/widgets/module_placeholder.dart';
+import 'package:wearback_mobile/core/widgets/module_placeholder.dart';
 
-class AuctionDetailPage extends StatelessWidget {
-  const AuctionDetailPage({super.key});
+class AuctionDetailScreen extends StatelessWidget {
+  const AuctionDetailScreen({super.key});
 
   @override
   Widget build(BuildContext context) {

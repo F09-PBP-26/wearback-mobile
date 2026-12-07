@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import 'package:wearback_mobile/services/dropoff_service.dart';
+import 'package:wearback_mobile/features/dropoff/services/dropoff_service.dart';
 
 void main() {
   group('DropoffService Tests', () {

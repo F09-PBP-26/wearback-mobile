@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:wearback_mobile/widgets/module_placeholder.dart';
+import 'package:wearback_mobile/core/widgets/module_placeholder.dart';
 
-class AccountPage extends StatelessWidget {
-  const AccountPage({super.key});
+class AccountScreen extends StatelessWidget {
+  const AccountScreen({super.key});
 
   @override
   Widget build(BuildContext context) {

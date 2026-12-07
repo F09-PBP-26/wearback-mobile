@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:wearback_mobile/features/reviews/models/review.dart';
+import 'package:wearback_mobile/features/reviews/services/review_service.dart';
 
-import '../../models/review.dart';
-import '../../services/review_service.dart';
-
-class ReviewListPage extends StatefulWidget {
+class ReviewListScreen extends StatefulWidget {
   // Diisi saat modul login bersama dan alamat API sudah diintegrasikan.
   final ReviewService? service;
-  const ReviewListPage({super.key, this.service});
+  const ReviewListScreen({super.key, this.service});
 
   @override
-  State<ReviewListPage> createState() => _ReviewListPageState();
+  State<ReviewListScreen> createState() => _ReviewListScreenState();
 }
 
-class _ReviewListPageState extends State<ReviewListPage> {
+class _ReviewListScreenState extends State<ReviewListScreen> {
   ReviewPage? _data;
   String? _error;
   bool _loading = false;
@@ -26,7 +25,7 @@ class _ReviewListPageState extends State<ReviewListPage> {
   }
 
   @override
-  void didUpdateWidget(covariant ReviewListPage oldWidget) {
+  void didUpdateWidget(covariant ReviewListScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.service != widget.service) {
       _data = null;

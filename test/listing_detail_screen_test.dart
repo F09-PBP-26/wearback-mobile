@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:wearback_mobile/screens/listings/listing_detail_page.dart';
-import 'package:wearback_mobile/services/listing_service.dart';
+import 'package:wearback_mobile/features/listings/screens/listing_detail_screen.dart';
+import 'package:wearback_mobile/features/listings/services/listing_service.dart';
 
 Map<String, dynamic> detailJson({
   int id = 1,
@@ -59,7 +59,7 @@ void main() {
       }),
     );
 
-    await tester.pumpWidget(MaterialApp(home: ListingDetailPage(listingId: 7, client: client)));
+    await tester.pumpWidget(MaterialApp(home: ListingDetailScreen(listingId: 7, client: client)));
     await tester.pumpAndSettle();
 
     expect(requestedUri, Uri.parse('https://example.test/api/v1/listings/7/'));
@@ -103,7 +103,7 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(MaterialApp(home: ListingDetailPage(listingId: 1, client: client)));
+    await tester.pumpWidget(MaterialApp(home: ListingDetailScreen(listingId: 1, client: client)));
     await tester.pumpAndSettle();
 
     expect(find.text('Harga belum tersedia'), findsOneWidget);
@@ -128,7 +128,7 @@ void main() {
       }),
     );
 
-    await tester.pumpWidget(MaterialApp(home: ListingDetailPage(listingId: 9, client: client)));
+    await tester.pumpWidget(MaterialApp(home: ListingDetailScreen(listingId: 9, client: client)));
     await tester.pumpAndSettle();
     expect(find.text('Coba lagi'), findsOneWidget);
 

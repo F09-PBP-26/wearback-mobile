@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:wearback_mobile/navigation/module_shell.dart';
-import 'package:wearback_mobile/services/listing_service.dart';
+import 'package:wearback_mobile/core/navigation/module_shell.dart';
+import 'package:wearback_mobile/features/listings/services/listing_service.dart';
 
 void main() {
   runApp(const WearBackApp());
