@@ -108,6 +108,63 @@ Konvensi backend pada README website yang diberikan memakai awalan `/api/v1/`, a
 
 API tambah/edit/hapus ulasan dan integrasi sesi pada Flutter belum selesai. Endpoint modul lainnya perlu didokumentasikan oleh PIC masing-masing setelah diverifikasi. Status API lokal tidak menyatakan API sudah di-deploy ke PWS.
 
+## Struktur Proyek (`lib/`)
+
+Kode aplikasi di dalam `lib/` disusun dengan pendekatan **feature-first** agar setiap modul memiliki batas kepemilikan yang jelas dan meminimalkan konflik saat pengembangan paralel:
+
+```text
+lib/
+├── main.dart
+├── core/                          # Kode bersama lintas modul (konfigurasi, navigasi, widget umum)
+│   ├── config/
+│   │   └── api_config.dart
+│   ├── navigation/
+│   │   └── module_shell.dart
+│   └── widgets/
+│       └── module_placeholder.dart
+└── features/                      # Satu direktori per fitur/modul
+    ├── account/
+    │   └── screens/
+    │       └── account_screen.dart
+    ├── auctions/
+    │   └── screens/
+    │       ├── auction_browsing_screen.dart
+    │       ├── auction_detail_screen.dart
+    │       └── seller_auctions_screen.dart
+    ├── dropoff/
+    │   ├── models/
+    │   │   └── dropoff_place.dart
+    │   ├── screens/
+    │   │   └── dropoff_screen.dart
+    │   └── services/
+    │       └── dropoff_service.dart
+    ├── listings/
+    │   ├── models/
+    │   │   └── listing.dart
+    │   ├── screens/
+    │   │   ├── catalog_screen.dart
+    │   │   └── listing_detail_screen.dart
+    │   ├── services/
+    │   │   └── listing_service.dart
+    │   └── widgets/
+    │       └── listing_display.dart
+    ├── reviews/
+    │   ├── models/
+    │   │   └── review.dart
+    │   ├── screens/
+    │   │   └── review_list_screen.dart
+    │   └── services/
+    │       └── review_service.dart
+    └── transactions/
+        └── screens/
+            └── transaction_history_screen.dart
+```
+
+Konvensi penempatan file:
+
+- **`lib/core/`** menyimpan konfigurasi API, kerangka navigasi utama (`ModuleShell`), dan komponen bersama yang dipakai lebih dari satu fitur.
+- **`lib/features/<fitur>/`** mengelompokkan file per modul ke dalam `screens/` (dengan penamaan `*_screen.dart`), `models/`, `services/`, dan `widgets/` sesuai kebutuhan fitur (tidak perlu membuat subfolder kosong sebelum file dibutuhkan).
+
 ## Cara Menjalankan Proyek
 
 ### Prasyarat
