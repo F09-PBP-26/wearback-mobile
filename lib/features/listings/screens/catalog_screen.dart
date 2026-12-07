@@ -95,7 +95,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
       MaterialPageRoute<Listing>(builder: (_) => ListingFormScreen(client: _client)),
     );
     if (!mounted || created == null) return;
-    _load(1);
+    await _load(1);
   }
 
   @override
