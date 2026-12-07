@@ -131,6 +131,7 @@ class _ReviewListScreenState extends State<ReviewListScreen> {
           Text(review.productName, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           Semantics(
+            container: true,
             label: '${review.rating} dari 5 bintang',
             child: ExcludeSemantics(
               child: Row(

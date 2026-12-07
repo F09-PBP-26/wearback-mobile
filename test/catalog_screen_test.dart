@@ -149,7 +149,7 @@ void main() {
             'count': isEmptyResult ? 0 : 2,
             'next': !isEmptyResult && params['page'] == '1' ? 'https://example.test/api/v1/listings/?page=2' : null,
             'previous': params['page'] == '2' ? 'https://example.test/api/v1/listings/?page=1' : null,
-            'results': isEmptyResult ? [] : [listingJson(1, 'Jaket Denim', '150000.00')],
+            'results': isEmptyResult ? <Map<String, dynamic>>[] : [listingJson(1, 'Jaket Denim', '150000.00')],
           }),
           200,
         );
