@@ -63,7 +63,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(requestedUri, Uri.parse('https://example.test/api/v1/listings/7/'));
-    expect(find.text('Jaket Denim'), findsNWidgets(2));
+    expect(find.text('Jelajahi item'), findsOneWidget);
+    expect(find.text('Keranjang'), findsOneWidget);
+    expect(find.text('Jaket Denim'), findsOneWidget);
+    expect(find.text('Tambah ke keranjang'), findsOneWidget);
     expect(find.text('Rp150.000'), findsOneWidget);
     expect(find.text('Tersedia · 2 stok'), findsOneWidget);
     expect(find.text('Masih mulus, jarang dipakai.'), findsOneWidget);
@@ -107,7 +110,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Harga belum tersedia'), findsOneWidget);
-    expect(find.text('Stok habis'), findsOneWidget);
+    expect(find.text('Stok habis'), findsNWidgets(2));
     expect(find.text('Penjual belum menambahkan deskripsi.'), findsOneWidget);
     expect(find.text('Tidak dicantumkan'), findsNWidgets(4));
 
@@ -218,5 +221,30 @@ void main() {
 
     expect(find.text('Open detail'), findsOneWidget);
     expect(changedCount, 1);
+  });
+
+  testWidgets('updates quantity within stock bounds and adds to cart', (tester) async {
+    final client = ListingApiClient(
+      listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
+      client: MockClient((_) async => http.Response(jsonEncode(detailJson(id: 2, stock: 2)), 200)),
+    );
+
+    await tester.pumpWidget(MaterialApp(home: ListingDetailScreen(listingId: 2, client: client)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1'), findsOneWidget);
+
+    await tester.tap(find.text('+'));
+    await tester.pump();
+    expect(find.text('2'), findsOneWidget);
+
+    // Clamped at stock (2).
+    await tester.tap(find.text('+'));
+    await tester.pump();
+    expect(find.text('2'), findsOneWidget);
+
+    await tester.tap(find.text('Tambah ke keranjang'));
+    await tester.pump();
+    expect(find.text('2 × Jaket Denim ditambahkan ke keranjang.'), findsOneWidget);
   });
 }
