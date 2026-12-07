@@ -37,7 +37,11 @@ class ListingImage extends StatelessWidget {
   }
 
   Widget _placeholder() => ColoredBox(
-    color: const Color(0xFFE6E9E3),
-    child: Center(child: Icon(Icons.checkroom_outlined, size: iconSize)),
+    color: const Color(0xFFF5F5F1),
+    child: Image.asset(
+      'assets/img/item-photo-placeholder.png',
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => Center(child: Icon(Icons.checkroom_outlined, size: iconSize)),
+    ),
   );
 }
