@@ -133,5 +133,26 @@ void main() {
         }
       }
     });
+
+    test('Semantics widgets wrapping ExcludeSemantics with a label set container: true', () {
+      final semanticsPattern = RegExp(r'Semantics\s*\(([^)]*label\s*:[^)]*)\)', dotAll: true);
+
+      for (final file in dartFilesUnder(libDir)) {
+        final path = normalizedPath(file);
+        final content = file.readAsStringSync();
+        if (!content.contains('ExcludeSemantics')) continue;
+
+        for (final match in semanticsPattern.allMatches(content)) {
+          final args = match.group(1)!;
+          if (args.contains('ExcludeSemantics')) {
+            expect(
+              args.contains('container: true'),
+              isTrue,
+              reason: 'Semantics wrapping ExcludeSemantics in $path must set container: true so labels do not merge',
+            );
+          }
+        }
+      }
+    });
   });
 }
