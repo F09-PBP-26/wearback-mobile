@@ -137,4 +137,86 @@ void main() {
     expect(find.text('Rp150.000'), findsOneWidget);
     expect(attempts, 2);
   });
+
+  testWidgets('hides owner actions for guests and non-owners', (tester) async {
+    final client = ListingApiClient(
+      listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
+      client: MockClient((_) async => http.Response(jsonEncode(detailJson(id: 5)), 200)),
+    );
+
+    await tester.pumpWidget(MaterialApp(home: ListingDetailScreen(listingId: 5, client: client, currentUserId: 9)));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Edit listing'), findsNothing);
+    expect(find.byTooltip('Hapus listing'), findsNothing);
+  });
+
+  testWidgets('shows 409 error snackbar on blocked delete, then deletes', (tester) async {
+    var deleteAttempts = 0;
+    var changedCount = 0;
+
+    final client = ListingApiClient(
+      listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
+      client: MockClient((request) async {
+        if (request.method == 'GET') {
+          return http.Response(jsonEncode(detailJson(id: 5)), 200);
+        }
+        deleteAttempts++;
+        if (deleteAttempts == 1) {
+          return http.Response(jsonEncode({'detail': 'This listing has buyer reviews and cannot be deleted.'}), 409);
+        }
+        return http.Response('', 204);
+      }),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => ListingDetailScreen(
+                      listingId: 5,
+                      client: client,
+                      currentUserId: 3,
+                      onChanged: () => changedCount++,
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Open detail'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open detail'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Edit listing'), findsOneWidget);
+    expect(find.byTooltip('Hapus listing'), findsOneWidget);
+
+    // First delete hits 409 -> stays on page and shows SnackBar.
+    await tester.tap(find.byTooltip('Hapus listing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('This listing has buyer reviews and cannot be deleted.'), findsOneWidget);
+    expect(find.byTooltip('Hapus listing'), findsOneWidget);
+    expect(changedCount, 0);
+
+    // Second delete succeeds -> pops back and notifies onChanged.
+    await tester.tap(find.byTooltip('Hapus listing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Open detail'), findsOneWidget);
+    expect(changedCount, 1);
+  });
 }

@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:wearback_mobile/core/config/api_config.dart';
 import 'package:wearback_mobile/features/listings/models/listing.dart';
 import 'package:wearback_mobile/features/listings/screens/listing_detail_screen.dart';
+import 'package:wearback_mobile/features/listings/screens/listing_form_screen.dart';
 import 'package:wearback_mobile/features/listings/services/listing_service.dart';
 import 'package:wearback_mobile/features/listings/widgets/listing_display.dart';
 
 class CatalogScreen extends StatefulWidget {
   final ListingApiClient? client;
+  final int? currentUserId;
 
-  const CatalogScreen({super.key, this.client});
+  const CatalogScreen({super.key, this.client, this.currentUserId});
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -87,6 +89,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
     _updateFilter(const ListingFilter());
   }
 
+  Future<void> _openCreateForm() async {
+    final created = await Navigator.push<Listing>(
+      context,
+      MaterialPageRoute<Listing>(builder: (_) => ListingFormScreen(client: _client)),
+    );
+    if (!mounted || created == null) return;
+    await _load(1);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -99,6 +110,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
           Row(
             children: [
               Expanded(child: Text('Jelajahi pakaian', style: theme.textTheme.headlineSmall)),
+              if (widget.currentUserId != null)
+                FilledButton.icon(
+                  onPressed: _openCreateForm,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Jual'),
+                ),
               IconButton(
                 tooltip: 'Muat ulang',
                 onPressed: _loading ? null : () => _load(_page),
@@ -243,7 +260,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
           Navigator.push(
             context,
             MaterialPageRoute<void>(
-              builder: (_) => ListingDetailScreen(listingId: listing.id, client: _client),
+              builder: (_) => ListingDetailScreen(
+                listingId: listing.id,
+                client: _client,
+                currentUserId: widget.currentUserId,
+                onChanged: () => _load(_page),
+              ),
             ),
           );
         },
