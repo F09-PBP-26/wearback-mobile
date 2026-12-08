@@ -37,6 +37,10 @@ dependencies:
   geolocator: ^14.1.2
   http: ^1.6.0
 
+  #Buat map
+  flutter_map: ^8.2.2
+  latlong2: ^0.9.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
