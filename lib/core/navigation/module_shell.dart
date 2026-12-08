@@ -89,6 +89,16 @@ class _ModuleShellState extends State<ModuleShell> {
   void _openReviews() {
     final service = ReviewService(
       listEndpoint: ApiConfig.reviewsEndpoint,
+      actionsEndpoint: ApiConfig.reviewActionsEndpoint,
+      ordersEndpoint: ApiConfig.reviewOrdersEndpoint,
+      post: (uri, fields) async {
+        try {
+          final response = await _session.api.authenticatedPostForm(uri, fields);
+          return ReviewResponse(response.statusCode, utf8.decode(response.bodyBytes));
+        } on AuthApiException catch (error) {
+          throw ReviewFailure(error.message);
+        }
+      },
       get: (uri) async {
         try {
           final response = await _session.api.authenticatedGet(uri);

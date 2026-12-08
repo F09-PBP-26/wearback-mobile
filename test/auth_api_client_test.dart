@@ -129,7 +129,6 @@ void main() {
     expect(session.user, isNull);
     expect(await session.sessionHeaders(), isEmpty);
   });
-
   test('does not mark login successful without a session cookie', () async {
     final client = AuthApiClient(
       client: MockClient(
