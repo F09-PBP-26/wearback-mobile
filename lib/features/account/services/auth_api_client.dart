@@ -1,0 +1,268 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:wearback_mobile/core/config/api_config.dart';
+import 'package:wearback_mobile/features/account/models/auth_user.dart';
+
+abstract interface class SessionCookieStore {
+  Future<String?> read();
+  Future<void> write(String cookieHeader);
+  Future<void> clear();
+}
+
+class MemorySessionCookieStore implements SessionCookieStore {
+  String? _cookieHeader;
+
+  @override
+  Future<String?> read() async => _cookieHeader;
+
+  @override
+  Future<void> write(String cookieHeader) async => _cookieHeader = cookieHeader;
+
+  @override
+  Future<void> clear() async => _cookieHeader = null;
+}
+
+class AuthApiException implements Exception {
+  final String message;
+  final int? statusCode;
+  final Map<String, List<String>> fieldErrors;
+
+  const AuthApiException(this.message, {this.statusCode, this.fieldErrors = const {}});
+
+  @override
+  String toString() => message;
+}
+
+class AuthApiClient {
+  final http.Client _client;
+  final SessionCookieStore _cookieStore;
+  final Duration timeout;
+  final Map<String, String> _cookies = {};
+  Future<void>? _cookiesLoaded;
+
+  AuthApiClient({http.Client? client, SessionCookieStore? cookieStore, this.timeout = const Duration(seconds: 15)})
+    : _client = client ?? http.Client(),
+      _cookieStore = cookieStore ?? MemorySessionCookieStore();
+
+  void close() => _client.close();
+
+  Future<AuthUser> login({required String email, required String password}) async {
+    final data = await _sendJson(
+      'POST',
+      ApiConfig.loginEndpoint,
+      body: {'email': email.trim(), 'password': password},
+      expectedStatus: 200,
+    );
+    return _parseUser(data);
+  }
+
+  Future<void> register({
+    required String email,
+    required String password,
+    required String firstName,
+    required String lastName,
+    required String location,
+  }) async {
+    await _sendJson(
+      'POST',
+      ApiConfig.registerEndpoint,
+      body: {
+        'email': email.trim(),
+        'password': password,
+        'first_name': firstName.trim(),
+        'last_name': lastName.trim(),
+        'location': location.trim(),
+      },
+      expectedStatus: 201,
+    );
+  }
+
+  Future<AuthUser> fetchProfile() async {
+    final data = await _sendJson('GET', ApiConfig.profileEndpoint, expectedStatus: 200);
+    return _parseUser(data);
+  }
+
+  Future<AuthUser?> restoreProfile() async {
+    await _loadCookies();
+    if (!_cookies.containsKey('sessionid')) return null;
+    return fetchProfile();
+  }
+
+  Future<AuthUser> updateProfile({
+    required String email,
+    required String firstName,
+    required String lastName,
+    required String location,
+  }) async {
+    final data = await _sendJson(
+      'PATCH',
+      ApiConfig.profileEndpoint,
+      body: {
+        'email': email.trim(),
+        'first_name': firstName.trim(),
+        'last_name': lastName.trim(),
+        'location': location.trim(),
+      },
+      expectedStatus: 200,
+    );
+    return _parseUser(data);
+  }
+
+  Future<void> logout() async {
+    try {
+      await _sendJson('POST', ApiConfig.logoutEndpoint, expectedStatus: 200);
+    } finally {
+      _cookies.clear();
+      await _cookieStore.clear();
+    }
+  }
+
+  Future<void> clearSession() async {
+    _cookies.clear();
+    await _cookieStore.clear();
+  }
+
+  Future<Map<String, String>> sessionHeaders() async {
+    await _loadCookies();
+    final cookieHeader = _cookies.entries.map((entry) => '${entry.key}=${entry.value}').join('; ');
+    final csrfToken = _cookies['csrftoken'];
+    return {if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader, 'X-CSRFToken': ?csrfToken};
+  }
+
+  Future<http.Response> authenticatedGet(Uri uri) async {
+    final headers = await sessionHeaders();
+    try {
+      final response = await _client.get(uri, headers: {'Accept': 'application/json', ...headers}).timeout(timeout);
+      await _captureCookies(response);
+      return response;
+    } on TimeoutException {
+      throw const AuthApiException('Koneksi terlalu lama. Silakan coba lagi.');
+    } on http.ClientException {
+      throw const AuthApiException('Tidak dapat terhubung. Periksa koneksi kamu.');
+    }
+  }
+
+  AuthUser _parseUser(dynamic data) {
+    try {
+      final response = data as Map<String, dynamic>;
+      return AuthUser.fromJson(response['user'] as Map<String, dynamic>);
+    } on TypeError {
+      throw const AuthApiException('Format data akun dari server tidak sesuai.');
+    } on FormatException {
+      throw const AuthApiException('Format data akun dari server tidak sesuai.');
+    }
+  }
+
+  Future<dynamic> _sendJson(String method, Uri uri, {Map<String, dynamic>? body, required int expectedStatus}) async {
+    final headers = await sessionHeaders();
+    try {
+      final request = http.Request(method, uri)
+        ..followRedirects = false
+        ..headers.addAll({
+          ...headers,
+          'Accept': 'application/json',
+          if (body != null) 'Content-Type': 'application/json',
+        });
+      if (body != null) request.body = jsonEncode(body);
+
+      final streamed = await _client.send(request).timeout(timeout);
+      final response = await http.Response.fromStream(streamed);
+      await _captureCookies(response);
+      if (response.statusCode != expectedStatus) throw _responseError(response);
+      try {
+        return jsonDecode(utf8.decode(response.bodyBytes));
+      } on FormatException {
+        throw const AuthApiException('Server tidak mengirimkan data akun yang valid.');
+      }
+    } on AuthApiException {
+      rethrow;
+    } on TimeoutException {
+      throw const AuthApiException('Koneksi terlalu lama. Silakan coba lagi.');
+    } on http.ClientException {
+      throw const AuthApiException('Tidak dapat terhubung. Periksa koneksi kamu.');
+    }
+  }
+
+  AuthApiException _responseError(http.Response response) {
+    final status = response.statusCode;
+    final fallback = switch (status) {
+      401 => 'Email atau password salah.',
+      403 => 'Sesi tidak valid. Silakan masuk kembali.',
+      404 => 'Layanan akun tidak ditemukan.',
+      429 => 'Terlalu banyak percobaan. Coba lagi beberapa saat.',
+      _ => 'Permintaan akun gagal. Coba lagi.',
+    };
+
+    try {
+      final data = jsonDecode(utf8.decode(response.bodyBytes));
+      if (data is Map<String, dynamic>) {
+        final errors = _fieldErrors(data['errors'] ?? data);
+        final message = data['message']?.toString() ?? data['detail']?.toString();
+        return AuthApiException(message ?? _firstError(errors) ?? fallback, statusCode: status, fieldErrors: errors);
+      }
+    } on FormatException {
+      // HTML error pages and redirects are not useful validation responses.
+    }
+    return AuthApiException(fallback, statusCode: status);
+  }
+
+  Map<String, List<String>> _fieldErrors(dynamic value) {
+    if (value is! Map<String, dynamic>) return const {};
+    final errors = <String, List<String>>{};
+    for (final entry in value.entries) {
+      if (entry.key == 'status' || entry.key == 'message' || entry.key == 'detail') continue;
+      final values = entry.value is List ? entry.value as List : [entry.value];
+      errors[entry.key] = values.map((item) => item.toString()).toList();
+    }
+    return errors;
+  }
+
+  String? _firstError(Map<String, List<String>> errors) {
+    for (final messages in errors.values) {
+      if (messages.isNotEmpty) return messages.first;
+    }
+    return null;
+  }
+
+  Future<void> _loadCookies() {
+    return _cookiesLoaded ??= _readCookies();
+  }
+
+  Future<void> _readCookies() async {
+    final saved = await _cookieStore.read();
+    if (saved == null || saved.isEmpty) return;
+    for (final pair in saved.split(';')) {
+      final separator = pair.indexOf('=');
+      if (separator <= 0) continue;
+      _cookies[pair.substring(0, separator).trim()] = pair.substring(separator + 1).trim();
+    }
+  }
+
+  Future<void> _captureCookies(http.Response response) async {
+    await _loadCookies();
+    final header = response.headers['set-cookie'];
+    if (header == null) return;
+
+    final cookies = header.split(RegExp(r",(?=\s*[!#$%&'*+\-.^_`|~0-9A-Za-z]+=)"));
+    for (final cookie in cookies) {
+      final pair = cookie.split(';').first.trim();
+      final separator = pair.indexOf('=');
+      if (separator <= 0) continue;
+      final name = pair.substring(0, separator).trim();
+      final value = pair.substring(separator + 1).trim();
+      if (value.isEmpty) {
+        _cookies.remove(name);
+      } else {
+        _cookies[name] = value;
+      }
+    }
+    if (_cookies.isEmpty) {
+      await _cookieStore.clear();
+    } else {
+      final cookieHeader = _cookies.entries.map((entry) => '${entry.key}=${entry.value}').join('; ');
+      await _cookieStore.write(cookieHeader);
+    }
+  }
+}
