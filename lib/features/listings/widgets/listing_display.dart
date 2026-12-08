@@ -24,6 +24,33 @@ String formatListingLabel(String value, {String fallback = 'Tidak diketahui'}) {
       .join(' ');
 }
 
+String normalizeListingImageUrl(String rawUrl) {
+  final trimmed = rawUrl.trim();
+  if (trimmed.isEmpty) return '';
+
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null) return trimmed;
+
+  final host = uri.host.toLowerCase();
+  if (host == 'drive.google.com' || host == 'drive.usercontent.google.com') {
+    final queryId = uri.queryParameters['id']?.trim();
+    if (queryId != null && queryId.isNotEmpty) {
+      return 'https://lh3.googleusercontent.com/d/$queryId';
+    }
+
+    final segments = uri.pathSegments;
+    final dIndex = segments.indexOf('d');
+    if (dIndex != -1 && dIndex + 1 < segments.length) {
+      final pathId = segments[dIndex + 1].trim();
+      if (pathId.isNotEmpty) {
+        return 'https://lh3.googleusercontent.com/d/$pathId';
+      }
+    }
+  }
+
+  return trimmed;
+}
+
 class ListingImage extends StatelessWidget {
   final String imageUrl;
   final double iconSize;
@@ -32,8 +59,9 @@ class ListingImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (imageUrl.isEmpty) return _placeholder();
-    return Image.network(imageUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => _placeholder());
+    final normalizedUrl = normalizeListingImageUrl(imageUrl);
+    if (normalizedUrl.isEmpty) return _placeholder();
+    return Image.network(normalizedUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => _placeholder());
   }
 
   Widget _placeholder() => ColoredBox(
