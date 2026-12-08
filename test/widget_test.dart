@@ -92,7 +92,7 @@ void main() {
     expect(find.byType(CatalogScreen), findsOneWidget);
 
     const tabs = <({String label, String? appBarTitle, Type screen})>[
-      (label: 'Lelang', appBarTitle: 'Lelang', screen: AuctionBrowsingScreen),
+      (label: 'Lelang', appBarTitle: null, screen: AuctionBrowsingScreen),
       (label: 'Pesanan', appBarTitle: 'Transaksi & Riwayat', screen: TransactionHistoryScreen),
       (label: 'Akun', appBarTitle: null, screen: AccountScreen),
       (label: 'Katalog', appBarTitle: null, screen: CatalogScreen),
@@ -105,6 +105,9 @@ void main() {
       expect(find.byType(tab.screen), findsOneWidget);
       if (tab.appBarTitle == null) {
         expect(find.byType(AppBar), findsNothing);
+        if (tab.screen == AuctionBrowsingScreen) {
+          expect(find.text('Cari lelang aktif'), findsOneWidget);
+        }
       } else {
         expect(find.widgetWithText(AppBar, tab.appBarTitle!), findsOneWidget);
       }

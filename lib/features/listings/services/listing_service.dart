@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:wearback_mobile/core/config/api_http_client.dart';
 import 'package:wearback_mobile/features/listings/models/listing.dart';
 
 typedef ListingHeadersProvider = FutureOr<Map<String, String>> Function();
@@ -30,7 +32,7 @@ class ListingApiClient {
     http.Client? client,
     this.headersProvider,
     this.timeout = const Duration(seconds: 15),
-  }) : _client = client ?? http.Client();
+  }) : _client = client ?? createApiHttpClient();
 
   void close() => _client.close();
 
@@ -88,10 +90,12 @@ class ListingApiClient {
   Future<dynamic> _send(String method, Uri uri, {Map<String, dynamic>? body, required int expectedStatus}) async {
     try {
       final authHeaders = await headersProvider?.call() ?? <String, String>{};
+      final requestHeaders = Map<String, String>.of(authHeaders);
+      if (kIsWeb) requestHeaders.remove('Cookie');
       final request = http.Request(method, uri)
         ..followRedirects = false
         ..headers.addAll({
-          ...authHeaders,
+          ...requestHeaders,
           'Accept': 'application/json',
           if (body != null) 'Content-Type': 'application/json',
         });

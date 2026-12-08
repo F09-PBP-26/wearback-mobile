@@ -5,10 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:wearback_mobile/core/config/api_config.dart';
 import 'package:wearback_mobile/features/account/screens/account_screen.dart';
+import 'package:wearback_mobile/features/account/screens/login_register_screen.dart';
 import 'package:wearback_mobile/features/account/screens/profile_edit_screen.dart';
 import 'package:wearback_mobile/features/account/services/auth_api_client.dart';
 import 'package:wearback_mobile/features/account/services/auth_session.dart';
 import 'package:wearback_mobile/features/auctions/screens/auction_browsing_screen.dart';
+import 'package:wearback_mobile/features/auctions/screens/seller_auctions_screen.dart';
+import 'package:wearback_mobile/features/auctions/services/auction_service.dart';
 import 'package:wearback_mobile/features/dropoff/screens/dropoff_screen.dart';
 import 'package:wearback_mobile/features/listings/screens/catalog_screen.dart';
 import 'package:wearback_mobile/features/listings/services/listing_service.dart';
@@ -54,6 +57,7 @@ class _ModuleShellState extends State<ModuleShell> {
   late final bool _ownsSession;
   late final ListingApiClient _catalogClient;
   late final bool _ownsCatalogClient;
+  late final AuctionApiClient _auctionClient;
 
   @override
   void initState() {
@@ -65,6 +69,7 @@ class _ModuleShellState extends State<ModuleShell> {
     _catalogClient =
         widget.catalogClient ??
         ListingApiClient(listEndpoint: ApiConfig.listingsEndpoint, headersProvider: _session.sessionHeaders);
+    _auctionClient = AuctionApiClient(endpoint: ApiConfig.auctionsEndpoint, headersProvider: _session.sessionHeaders);
     unawaited(_session.restore());
   }
 
@@ -72,6 +77,7 @@ class _ModuleShellState extends State<ModuleShell> {
   void dispose() {
     _session.removeListener(_onSessionChanged);
     if (_ownsCatalogClient) _catalogClient.close();
+    _auctionClient.close();
     if (_ownsSession) _session.dispose();
     super.dispose();
   }
@@ -121,15 +127,44 @@ class _ModuleShellState extends State<ModuleShell> {
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ProfileEditScreen(session: _session)));
   }
 
+  Future<bool> _openLogin() async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute<bool>(builder: (_) => LoginRegisterScreen(session: _session)),
+    );
+    return result == true;
+  }
+
+  Future<void> _expireSession() => _session.expireSession();
+
+  void _openSellerAuctions() {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => SellerAuctionsScreen(
+          client: _auctionClient,
+          authenticated: _session.user != null,
+          onAuthenticate: _openLogin,
+          onAuthenticationExpired: _expireSession,
+        ),
+      ),
+    );
+  }
+
   Widget _screenFor(_NavTab tab) => switch (tab) {
     _NavTab.catalog => CatalogScreen(client: _catalogClient, currentUserId: widget.currentUserId ?? _session.user?.id),
-    _NavTab.auction => const AuctionBrowsingScreen(),
+    _NavTab.auction => AuctionBrowsingScreen(
+      client: _auctionClient,
+      authenticated: _session.user != null,
+      onAuthenticate: _openLogin,
+      onAuthenticationExpired: _expireSession,
+    ),
     _NavTab.orders => const TransactionHistoryScreen(),
     _NavTab.account => AccountScreen(
       session: _session,
       onEditProfile: _openProfileEdit,
       onOpenCatalog: () => setState(() => _selectedTab = _NavTab.catalog),
-      onOpenAuctions: () => setState(() => _selectedTab = _NavTab.auction),
+      onOpenAuctions: _openSellerAuctions,
       onOpenReviews: _openReviews,
       onOpenDropoff: _openDropoff,
     ),
@@ -138,7 +173,7 @@ class _ModuleShellState extends State<ModuleShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: _selectedTab == _NavTab.catalog || _selectedTab == _NavTab.account
+      appBar: _selectedTab == _NavTab.catalog || _selectedTab == _NavTab.auction || _selectedTab == _NavTab.account
           ? null
           : AppBar(title: Text(_selectedTab.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: SafeArea(bottom: false, child: _screenFor(_selectedTab)),
