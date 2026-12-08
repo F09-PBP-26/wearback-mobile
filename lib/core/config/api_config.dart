@@ -22,6 +22,7 @@ class ApiConfig {
   }
 
   static Uri get listingsEndpoint => resolveEndpoint('/api/v1/listings/');
+  static Uri get auctionsEndpoint => resolveEndpoint('/api/auctions/');
 
   /// Note: Django reviews endpoint currently uses `/api/reviews/` (not `/api/v1/reviews/`).
   static Uri get reviewsEndpoint => resolveEndpoint('/api/reviews/');
