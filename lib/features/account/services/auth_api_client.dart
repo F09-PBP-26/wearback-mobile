@@ -144,6 +144,41 @@ class AuthApiClient {
     }
   }
 
+  /// Mengirim form Django dengan sesi dan CSRF bersama, termasuk nilai berulang.
+  Future<http.Response> authenticatedPostForm(Uri uri, Map<String, List<String>> fields) async {
+    final headers = await sessionHeaders();
+    try {
+      final request = http.Request('POST', uri)
+        ..followRedirects = false
+        ..headers.addAll({
+          ...headers,
+          'Accept': 'application/json',
+          'Content-Type': 'application/x-www-form-urlencoded; charset=utf-8',
+          'X-Requested-With': 'XMLHttpRequest',
+          'Referer': uri.toString(),
+        })
+        ..body = fields.entries
+            .expand(
+              (entry) => entry.value.map(
+                (value) => '${Uri.encodeQueryComponent(entry.key)}=${Uri.encodeQueryComponent(value)}',
+              ),
+            )
+            .join('&');
+      final response = await (() async {
+        final streamed = await _client.send(request);
+        return http.Response.fromStream(streamed);
+      })().timeout(timeout);
+      await _captureCookies(response);
+      return response;
+    } on TimeoutException {
+      throw const AuthApiException(
+        'Koneksi terlalu lama. Muat ulang daftar untuk memeriksa hasil sebelum mencoba lagi.',
+      );
+    } on http.ClientException {
+      throw const AuthApiException('Tidak dapat terhubung. Periksa koneksi kamu.');
+    }
+  }
+
   AuthUser _parseUser(dynamic data) {
     try {
       final response = data as Map<String, dynamic>;
