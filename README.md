@@ -78,7 +78,7 @@ Interaksi pengguna pada halaman Flutter
 4. Untuk tindakan seperti membuat listing, mengirim ulasan, mengajukan penawaran, atau mengubah profil, Flutter mengirimkan data melalui metode HTTP sesuai kontrak endpoint.
 5. Backend memvalidasi permintaan dan menyimpan perubahan. Flutter menggunakan respons atau memuat ulang data terkait untuk memperbarui tampilan.
 
-Katalog publik menggunakan `/api/v1/listings/` tanpa login. Alamat backend diambil dari `WEARBACK_API_BASE_URL` saat build, dengan nilai bawaan situs PWS. Klien listing menerima header sesi dan CSRF dari modul autentikasi untuk operasi penjual; integrasi login bersama belum tersedia.
+Katalog publik menggunakan `/api/v1/listings/` tanpa login. Alamat backend diambil dari `WEARBACK_API_BASE_URL` saat build, dengan nilai bawaan situs PWS. Modul akun memakai `/api/auth/register/`, `/api/auth/login/`, `/api/auth/logout/`, dan `/api/auth/profile/`; cookie sesi serta CSRF dibagikan ke permintaan listing dan ulasan selama aplikasi berjalan. Registrasi diikuti login agar sesi langsung aktif.
 
 ### Integrasi Antarmodul
 
@@ -95,7 +95,7 @@ Konvensi backend pada README website yang diberikan memakai awalan `/api/v1/`, a
 | GET | `/api/reviews/` | Daftar ulasan milik pengguna; respons count, next, previous, results | Sesi login | HTTP 200 dan data JSON sudah diverifikasi di backend lokal |
 | GET | `/api/reviews/<id>/` | Detail ulasan milik pengguna | Sesi login | Kode tersedia; uji manual detail belum dikonfirmasi |
 
-API tambah/edit/hapus ulasan dan integrasi sesi pada Flutter belum selesai. Endpoint modul lainnya perlu didokumentasikan oleh PIC masing-masing setelah diverifikasi. Status API lokal tidak menyatakan API sudah di-deploy ke PWS.
+API tambah/edit/hapus ulasan belum tersedia di mobile. Ulasan menggunakan cookie sesi dari modul akun. Endpoint modul lainnya perlu didokumentasikan oleh PIC masing-masing setelah diverifikasi. Status API lokal tidak menyatakan API sudah di-deploy ke PWS.
 
 ## Struktur Proyek (`lib/`)
 
@@ -113,8 +113,15 @@ lib/
 │       └── module_placeholder.dart
 └── features/                      # Satu direktori per fitur/modul
     ├── account/
-    │   └── screens/
-    │       └── account_screen.dart
+    │   ├── models/
+    │   │   └── auth_user.dart
+    │   ├── screens/
+    │   │   ├── account_screen.dart
+    │   │   ├── login_register_screen.dart
+    │   │   └── profile_edit_screen.dart
+    │   └── services/
+    │       ├── auth_api_client.dart
+    │       └── auth_session.dart
     ├── auctions/
     │   └── screens/
     │       ├── auction_browsing_screen.dart
