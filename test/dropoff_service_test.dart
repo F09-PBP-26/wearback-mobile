@@ -183,5 +183,37 @@ void main() {
       expect(() => service.searchPlaces('   '), throwsArgumentError);
       await expectLater(service.searchPlaces('depok'), throwsA(isA<DropoffLocationException>()));
     });
+
+    test('getNearbyDropoffPlaces beralih ke mirror Overpass saat server utama 502', () async {
+      final hosts = <String>[];
+      final service = DropoffService(
+        client: MockClient((request) async {
+          hosts.add(request.url.host);
+          if (request.url.host == 'overpass-api.de') {
+            return http.Response('Bad Gateway', 502);
+          }
+          return http.Response(
+            jsonEncode({
+              'elements': [
+                {
+                  'type': 'node',
+                  'id': 301,
+                  'lat': -6.200000,
+                  'lon': 106.816666,
+                  'tags': {'name': 'Kantor Pos Mirror', 'amenity': 'post_office'},
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+      addTearDown(service.close);
+
+      final places = await service.getNearbyDropoffPlaces(latitude: -6.200000, longitude: 106.816666);
+
+      expect(hosts, ['overpass-api.de', 'overpass.kumi.systems']);
+      expect(places.single.name, 'Kantor Pos Mirror');
+    });
   });
 }

@@ -17,7 +17,11 @@ class DropoffLocationException implements Exception {
 /// Service untuk mengambil lokasi layanan pengiriman
 /// dari OpenStreetMap menggunakan Overpass API dan Nominatim.
 class DropoffService {
-  static const String _overpassUrl = 'https://overpass-api.de/api/interpreter';
+  static const List<String> _overpassUrls = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass.openstreetmap.ru/api/interpreter',
+  ];
   static const String _nominatimReverseUrl = 'https://nominatim.openstreetmap.org/reverse';
   static const String _nominatimSearchUrl = 'https://nominatim.openstreetmap.org/search';
 
@@ -168,21 +172,8 @@ class DropoffService {
     ''';
 
     try {
-      // Mengirim request ke Overpass API.
-      final response = await _client
-          .post(
-            Uri.parse(_overpassUrl),
-            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-            body: {'data': query},
-          )
-          .timeout(const Duration(seconds: 30));
-
-      // Memeriksa status HTTP.
-      if (response.statusCode != 200) {
-        throw DropoffLocationException(
-          'Gagal mengambil titik drop-off terdekat (HTTP ${response.statusCode}). Silakan coba lagi.',
-        );
-      }
+      // Mengirim request ke Overpass API dengan fallback mirror jika server utama 5xx/429/timeout.
+      final response = await _postOverpassWithFallback(query);
 
       // Mengubah JSON response menjadi Map.
       final Map<String, dynamic> result = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
@@ -260,5 +251,37 @@ class DropoffService {
     } catch (_) {
       throw const DropoffLocationException('Terjadi kesalahan saat mencari lokasi drop-off.');
     }
+  }
+
+  Future<http.Response> _postOverpassWithFallback(String query) async {
+    DropoffLocationException? lastError;
+
+    for (final url in _overpassUrls) {
+      try {
+        final response = await _client
+            .post(
+              Uri.parse(url),
+              headers: const {'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'WearBackMobile/1.0'},
+              body: {'data': query},
+            )
+            .timeout(const Duration(seconds: 12));
+
+        if (response.statusCode == 200) {
+          return response;
+        }
+        lastError = DropoffLocationException(
+          'Gagal mengambil titik drop-off terdekat (HTTP ${response.statusCode}). Silakan coba lagi.',
+        );
+        if (response.statusCode != 429 && response.statusCode < 500) {
+          throw lastError;
+        }
+      } on TimeoutException {
+        lastError = const DropoffLocationException('Pencarian titik layanan terlalu lama. Silakan coba lagi.');
+      } on http.ClientException {
+        lastError = const DropoffLocationException('Tidak dapat terhubung ke layanan peta. Periksa koneksi internet.');
+      }
+    }
+
+    throw lastError ?? const DropoffLocationException('Gagal mengambil titik drop-off terdekat. Silakan coba lagi.');
   }
 }
