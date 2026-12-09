@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -125,6 +126,8 @@ void main() {
 
     expect(find.text('Jl. Anggrek, Depok'), findsNWidgets(2));
     expect(find.text('Koordinat: -6.175100, 106.865000'), findsOneWidget);
+    final tileLayer = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect(tileLayer.urlTemplate, 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png');
   });
 
   testWidgets('selects nearby drop-off, saves to Django, and deletes a saved location', (tester) async {

@@ -502,7 +502,7 @@ class _DropoffScreenState extends State<DropoffScreen> {
                     ),
                     children: [
                       TileLayer(
-                        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        urlTemplate: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
                         userAgentPackageName: 'com.wearback.mobile',
                       ),
                       if (markers.isNotEmpty) MarkerLayer(markers: markers),
@@ -547,7 +547,7 @@ class _DropoffScreenState extends State<DropoffScreen> {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: const Text(
-                        '© OpenStreetMap contributors',
+                        '© OpenStreetMap contributors © CARTO',
                         style: TextStyle(fontSize: 10, color: Colors.black87),
                       ),
                     ),
