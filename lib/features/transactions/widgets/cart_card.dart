@@ -10,9 +10,7 @@ final BoxDecoration wbCardDecoration = BoxDecoration(
   color: Colors.white,
   borderRadius: BorderRadius.circular(18),
   border: Border.all(color: WBColors.border, width: 0.8),
-  boxShadow: const [
-    BoxShadow(color: Color(0x0F000000), blurRadius: 8, offset: Offset(0, 2)),
-  ],
+  boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 8, offset: Offset(0, 2))],
 );
 
 class CartItemCard extends StatelessWidget {
@@ -34,10 +32,7 @@ class CartItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = item.imageUrl;
-    const placeholder = Icon(
-      Icons.image_not_supported_outlined,
-      color: WBColors.muted,
-    );
+    const placeholder = Icon(Icons.image_not_supported_outlined, color: WBColors.muted);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
@@ -86,11 +81,7 @@ class CartItemCard extends StatelessWidget {
                           item.name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: WBColors.primary,
-                          ),
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: WBColors.primary),
                         ),
                       ),
                       InkWell(
@@ -98,8 +89,7 @@ class CartItemCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                         child: const Padding(
                           padding: EdgeInsets.all(2),
-                          child: Icon(Icons.delete_outline,
-                              size: 22, color: WBColors.muted),
+                          child: Icon(Icons.delete_outline, size: 22, color: WBColors.muted),
                         ),
                       ),
                     ],
@@ -110,8 +100,7 @@ class CartItemCard extends StatelessWidget {
                     '${formatRupiah(item.price)} each',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 14, height: 1.3, color: WBColors.muted),
+                    style: const TextStyle(fontSize: 14, height: 1.3, color: WBColors.muted),
                   ),
                   const Spacer(),
                   Row(
@@ -119,18 +108,10 @@ class CartItemCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           formatRupiah(item.total),
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: WBColors.primary,
-                          ),
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: WBColors.primary),
                         ),
                       ),
-                      CartQtyStepper(
-                        value: item.quantity,
-                        onIncrease: onIncrease,
-                        onDecrease: onDecrease,
-                      ),
+                      CartQtyStepper(value: item.quantity, onIncrease: onIncrease, onDecrease: onDecrease),
                     ],
                   ),
                 ],

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:wearback_mobile/core/config/api_config.dart';
+import 'package:wearback_mobile/features/account/services/auth_session.dart';
 import 'package:wearback_mobile/features/listings/models/listing.dart';
 import 'package:wearback_mobile/features/listings/screens/listing_detail_screen.dart';
 import 'package:wearback_mobile/features/listings/screens/listing_form_screen.dart';
 import 'package:wearback_mobile/features/listings/services/listing_service.dart';
 import 'package:wearback_mobile/features/listings/widgets/catalog_item_card.dart';
+import 'package:wearback_mobile/features/transactions/services/carts_service.dart';
 
 class _CatalogPalette {
   static const Color surface = Colors.white;
@@ -24,8 +26,11 @@ class _CatalogPalette {
 class CatalogScreen extends StatefulWidget {
   final ListingApiClient? client;
   final int? currentUserId;
+  final CartController cartController;
+  final AuthSessionController authSession;
+  final void Function(BuildContext context)? onCheckoutSuccess;
 
-  const CatalogScreen({super.key, this.client, this.currentUserId});
+  const CatalogScreen({super.key, this.client, this.currentUserId, required this.cartController, required this.authSession, this.onCheckoutSuccess});
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -120,7 +125,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
         builder: (_) => ListingDetailScreen(
           listingId: listing.id,
           client: _client,
+          cartController: widget.cartController,
+          authSession: widget.authSession,
           currentUserId: widget.currentUserId,
+          onCheckoutSuccess: widget.onCheckoutSuccess,
           onChanged: () => _load(_page),
         ),
       ),

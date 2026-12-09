@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:wearback_mobile/features/account/services/auth_session.dart';
 import 'package:wearback_mobile/features/listings/screens/listing_detail_screen.dart';
 import 'package:wearback_mobile/features/listings/services/listing_service.dart';
+import 'package:wearback_mobile/features/transactions/services/api_client_carts.dart';
+import 'package:wearback_mobile/features/transactions/services/carts_service.dart';
 
 Map<String, dynamic> detailJson({
   int id = 1,
@@ -43,6 +46,40 @@ Map<String, dynamic> detailJson({
   'updated_at': '2026-12-05T10:00:00Z',
 };
 
+CartController createTestCartController() {
+  final cartApiClient = CartApiClient(
+    client: MockClient((request) async {
+      if (request.method == 'POST') {
+        return http.Response(
+          jsonEncode({
+            'id': 1,
+            'listing_id': 2,
+            'listing_name': 'Jaket Denim',
+            'listing_price': 150000,
+            'listing_stock': 2,
+            'quantity': 2,
+            'selected': false,
+          }),
+          201,
+        );
+      }
+
+      if (request.method == 'GET') {
+        return http.Response('[]', 200);
+      }
+
+      return http.Response('{}', 404);
+    }),
+    headersProvider: () => <String, String>{},
+  );
+
+  return CartController(apiClient: cartApiClient);
+}
+
+AuthSessionController createTestAuthSession() {
+  return AuthSessionController();
+}
+
 void main() {
   testWidgets('shows full listing detail and guest contact prompt', (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -59,14 +96,20 @@ void main() {
       }),
     );
 
-    await tester.pumpWidget(MaterialApp(home: ListingDetailScreen(listingId: 7, client: client)));
+    final cartController = createTestCartController();
+    final authSession = createTestAuthSession();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListingDetailScreen(listingId: 7, client: client, cartController: cartController, authSession: authSession),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(requestedUri, Uri.parse('https://example.test/api/v1/listings/7/'));
     expect(find.text('Jelajahi item'), findsOneWidget);
-    expect(find.text('Keranjang'), findsOneWidget);
+    expect(find.text('Cart'), findsOneWidget);
     expect(find.text('Jaket Denim'), findsOneWidget);
-    expect(find.text('Tambah ke keranjang'), findsOneWidget);
+    expect(find.text('Add to cart'), findsOneWidget);
     expect(find.text('Rp150.000'), findsOneWidget);
     expect(find.text('Tersedia · 2 stok'), findsOneWidget);
     expect(find.text('Masih mulus, jarang dipakai.'), findsOneWidget);
@@ -106,7 +149,13 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(MaterialApp(home: ListingDetailScreen(listingId: 1, client: client)));
+    final cartController = createTestCartController();
+    final authSession = createTestAuthSession();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListingDetailScreen(listingId: 1, client: client, cartController: cartController, authSession: authSession),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Harga belum tersedia'), findsOneWidget);
@@ -131,7 +180,13 @@ void main() {
       }),
     );
 
-    await tester.pumpWidget(MaterialApp(home: ListingDetailScreen(listingId: 9, client: client)));
+    final cartController = createTestCartController();
+    final authSession = createTestAuthSession();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListingDetailScreen(listingId: 9, client: client, cartController: cartController, authSession: authSession),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Coba lagi'), findsOneWidget);
 
@@ -147,7 +202,13 @@ void main() {
       client: MockClient((_) async => http.Response(jsonEncode(detailJson(id: 5)), 200)),
     );
 
-    await tester.pumpWidget(MaterialApp(home: ListingDetailScreen(listingId: 5, client: client, currentUserId: 9)));
+    final cartController = createTestCartController();
+    final authSession = createTestAuthSession();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListingDetailScreen(listingId: 5, client: client, currentUserId: 9, cartController: cartController, authSession: authSession),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('Edit listing'), findsNothing);
@@ -172,6 +233,8 @@ void main() {
       }),
     );
 
+    final cartController = createTestCartController();
+    final authSession = createTestAuthSession();
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -185,6 +248,8 @@ void main() {
                       listingId: 5,
                       client: client,
                       currentUserId: 3,
+                      cartController: cartController,
+                      authSession: authSession,
                       onChanged: () => changedCount++,
                     ),
                   ),
@@ -229,7 +294,13 @@ void main() {
       client: MockClient((_) async => http.Response(jsonEncode(detailJson(id: 2, stock: 2)), 200)),
     );
 
-    await tester.pumpWidget(MaterialApp(home: ListingDetailScreen(listingId: 2, client: client)));
+    final cartController = createTestCartController();
+    final authSession = createTestAuthSession();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListingDetailScreen(listingId: 2, client: client, cartController: cartController, authSession: authSession),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('1'), findsOneWidget);
@@ -243,7 +314,7 @@ void main() {
     await tester.pump();
     expect(find.text('2'), findsOneWidget);
 
-    await tester.tap(find.text('Tambah ke keranjang'));
+    await tester.tap(find.text('Add to cart'));
     await tester.pump();
     expect(find.text('2 × Jaket Denim ditambahkan ke keranjang.'), findsOneWidget);
   });

@@ -12,19 +12,12 @@ class CartRemoveDialog extends StatelessWidget {
     return AlertDialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text('Remove item?',
-              style: GoogleFonts.instrumentSerif(
-                fontSize: 24,
-                color: WBColors.primary,
-              ),
-            ),
-      content: Text('"$itemName" will be removed from your cart.',
-          style: const TextStyle(color: WBColors.muted)),
+      title: Text('Remove item?', style: GoogleFonts.instrumentSerif(fontSize: 24, color: WBColors.primary)),
+      content: Text('"$itemName" will be removed from your cart.', style: const TextStyle(color: WBColors.muted)),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child:
-              const Text('Cancel', style: TextStyle(color: WBColors.muted)),
+          child: const Text('Cancel', style: TextStyle(color: WBColors.muted)),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, true),

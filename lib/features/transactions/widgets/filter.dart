@@ -23,7 +23,11 @@ class FilterOrder extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: TextStyle(color: selected ? Colors.white : WBColors.primary, fontWeight: FontWeight.w600, fontSize: 16),
+          style: TextStyle(
+            color: selected ? Colors.white : WBColors.primary,
+            fontWeight: FontWeight.w600,
+            fontSize: 16,
+          ),
         ),
       ),
     );

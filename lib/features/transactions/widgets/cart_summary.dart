@@ -6,33 +6,25 @@ import '../models/wb_colors.dart';
 import 'cart_card.dart';
 
 class CartOrderSummary extends StatelessWidget {
-  const CartOrderSummary({
-    super.key,
-    required this.selectedQuantity,
-    required this.subtotal,
-    required this.total,
-  });
+  const CartOrderSummary({super.key, required this.selectedQuantity, required this.subtotal, required this.total});
 
   final int selectedQuantity;
   final int subtotal;
   final int total;
 
   Widget _row(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label,
-                style: const TextStyle(fontSize: 17, color: WBColors.muted)),
-            Text(value,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: WBColors.primary,
-                )),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 17, color: WBColors.muted)),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: WBColors.primary),
         ),
-      );
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -42,13 +34,7 @@ class CartOrderSummary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Order summary',
-            style: GoogleFonts.instrumentSerif(
-              fontSize: 32,
-              color: WBColors.primary,
-            ),
-          ),
+          Text('Order summary', style: GoogleFonts.instrumentSerif(fontSize: 32, color: WBColors.primary)),
           const SizedBox(height: 8),
           _row('Selected items', '$selectedQuantity items'),
           _row('Subtotal', formatRupiah(subtotal)),
@@ -60,19 +46,13 @@ class CartOrderSummary extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Total',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: WBColors.primary,
-                  )),
+              const Text(
+                'Total',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: WBColors.primary),
+              ),
               Text(
                 formatRupiah(total),
-                style: GoogleFonts.instrumentSans(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: WBColors.primary,
-                ),
+                style: GoogleFonts.instrumentSans(fontSize: 26, fontWeight: FontWeight.bold, color: WBColors.primary),
               ),
             ],
           ),

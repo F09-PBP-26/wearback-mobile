@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:wearback_mobile/core/config/api_config.dart';
+import 'package:wearback_mobile/features/account/services/auth_session.dart';
 import 'package:wearback_mobile/features/listings/models/listing.dart';
 import 'package:wearback_mobile/features/listings/screens/listing_form_screen.dart';
 import 'package:wearback_mobile/features/listings/services/listing_service.dart';
 import 'package:wearback_mobile/features/listings/widgets/listing_display.dart';
+import 'package:wearback_mobile/features/transactions/screens/cart_screen.dart';
+import 'package:wearback_mobile/features/transactions/services/carts_service.dart';
 
 class _DetailPalette {
   static const Color surface = Colors.white;
@@ -22,8 +25,20 @@ class ListingDetailScreen extends StatefulWidget {
   final ListingApiClient? client;
   final int? currentUserId;
   final VoidCallback? onChanged;
+  final CartController cartController;
+  final AuthSessionController authSession;
+  final void Function(BuildContext context)? onCheckoutSuccess;
 
-  const ListingDetailScreen({super.key, required this.listingId, this.client, this.currentUserId, this.onChanged});
+  const ListingDetailScreen({
+    super.key,
+    required this.listingId,
+    this.client,
+    this.currentUserId,
+    this.onChanged,
+    required this.cartController,
+    required this.authSession,
+    this.onCheckoutSuccess
+  });
 
   @override
   State<ListingDetailScreen> createState() => _ListingDetailScreenState();
@@ -38,6 +53,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
   bool _deleting = false;
   int _quantity = 1;
   int _request = 0;
+  bool _addingToCart = false;
 
   bool get _canManage => _listing != null && _listing!.sellerId == widget.currentUserId;
 
@@ -102,6 +118,19 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     widget.onChanged?.call();
   }
 
+  void _openCart() {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => CartScreen(
+          controller: widget.cartController,
+          authSession: widget.authSession,
+          onCheckoutSuccess: widget.onCheckoutSuccess,
+        ),
+      ),
+    );
+  }
+
   Future<void> _confirmDelete() async {
     final current = _listing;
     if (current == null || _deleting) return;
@@ -139,11 +168,59 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Keranjang belum tersedia.')));
   }
 
-  void _addToCart() {
+  Future<void> _addToCart() async {
     final current = _listing;
-    if (current == null || !current.isAvailable || current.stock <= 0) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('$_quantity × ${current.name} ditambahkan ke keranjang.')));
+
+    if (current == null || !current.isAvailable || current.stock <= 0 || _addingToCart) {
+      return;
+    }
+
+    setState(() => _addingToCart = true);
+
+    try {
+      await widget.cartController.add(
+        listingId: current.id,
+        quantity: _quantity,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '$_quantity × ${current.name} berhasil ditambahkan ke keranjang.',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+
+      await Future.delayed(const Duration(milliseconds: 500));
+
+      if (!mounted) return;
+
+      Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => CartScreen(
+            controller: widget.cartController,
+            authSession: widget.authSession,
+            onCheckoutSuccess: widget.onCheckoutSuccess,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menambahkan produk ke keranjang: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _addingToCart = false);
+      }
+    }
   }
 
   @override
@@ -253,7 +330,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
             color: _DetailPalette.pillFill,
             borderRadius: BorderRadius.circular(999),
             child: InkWell(
-              onTap: _showCartUnavailable,
+              onTap: _openCart,
               borderRadius: BorderRadius.circular(999),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -267,7 +344,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                     SvgPicture.asset('assets/img/cart-icon.svg', width: 15, height: 15),
                     const SizedBox(width: 5),
                     const Text(
-                      'Keranjang',
+                      'Cart',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _DetailPalette.ink),
                     ),
                   ],
@@ -512,7 +589,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: FilledButton(
-              onPressed: canAddToCart ? _addToCart : null,
+              onPressed: canAddToCart && !_addingToCart ? _addToCart : null,
               style: FilledButton.styleFrom(
                 backgroundColor: _DetailPalette.ink,
                 disabledBackgroundColor: _DetailPalette.pillBorder,
@@ -522,7 +599,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
-              child: Text(canAddToCart ? 'Tambah ke keranjang' : _availabilityText(listing)),
+              child: Text(canAddToCart ? 'Add to cart' : _availabilityText(listing)),
             ),
           ),
         ],

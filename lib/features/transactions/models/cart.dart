@@ -1,4 +1,3 @@
-
 import 'package:json_annotation/json_annotation.dart';
 
 part 'cart.g.dart';
@@ -24,8 +23,7 @@ class CartItem {
     this.condition,
   });
 
-  factory CartItem.fromJson(Map<String, dynamic> json) =>
-      _$CartItemFromJson(json);
+  factory CartItem.fromJson(Map<String, dynamic> json) => _$CartItemFromJson(json);
 
   Map<String, dynamic> toJson() => _$CartItemToJson(this);
 
@@ -56,21 +54,14 @@ class CartItem {
 
   int get total => price * quantity;
 
-  String get sizeLabel =>
-      (size == null || size!.isEmpty) ? 'Not specified' : size!;
+  String get sizeLabel => (size == null || size!.isEmpty) ? 'Not specified' : size!;
 
-  String get conditionLabel =>
-      (condition == null || condition!.isEmpty)
-          ? 'Not specified'
-          : condition!;
+  String get conditionLabel => (condition == null || condition!.isEmpty) ? 'Not specified' : condition!;
 
   bool get canIncrease => stock > 0 && quantity < stock;
   bool get canDecrease => quantity > 1;
 
-  CartItem copyWith({
-    int? quantity,
-    bool? selected,
-  }) {
+  CartItem copyWith({int? quantity, bool? selected}) {
     return CartItem(
       id: id,
       listingId: listingId,

@@ -25,11 +25,7 @@ class OrdersHeader extends StatelessWidget {
               const SizedBox(width: 8),
               RichText(
                 text: TextSpan(
-                  style: TextStyle(
-                    fontFamily: GoogleFonts.instrumentSerif().fontFamily,
-                    fontSize: 48,
-                    height: 1.1,
-                  ),
+                  style: TextStyle(fontFamily: GoogleFonts.instrumentSerif().fontFamily, fontSize: 48, height: 1.1),
                   children: const [
                     TextSpan(
                       text: 'Wear',

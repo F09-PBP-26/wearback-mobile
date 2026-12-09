@@ -42,6 +42,8 @@ class AuthApiClient {
   final Map<String, String> _cookies = {};
   Future<void>? _cookiesLoaded;
 
+  String? _token;
+
   AuthApiClient({http.Client? client, SessionCookieStore? cookieStore, this.timeout = const Duration(seconds: 15)})
     : _client = client ?? http.Client(),
       _cookieStore = cookieStore ?? MemorySessionCookieStore();
@@ -55,6 +57,19 @@ class AuthApiClient {
       body: {'email': email.trim(), 'password': password},
       expectedStatus: 200,
     );
+
+    if (data is! Map<String, dynamic>) {
+      throw const AuthApiException('Format data login dari server tidak sesuai.');
+    }
+
+    final token = data['token']?.toString();
+
+    if (token == null || token.isEmpty) {
+      throw const AuthApiException('Token autentikasi tidak ditemukan.');
+    }
+
+    _token = token;
+
     return _parseUser(data);
   }
 
@@ -114,12 +129,12 @@ class AuthApiClient {
     try {
       await _sendJson('POST', ApiConfig.logoutEndpoint, expectedStatus: 200);
     } finally {
-      _cookies.clear();
-      await _cookieStore.clear();
+      await clearSession();
     }
   }
 
   Future<void> clearSession() async {
+    _token = null;
     _cookies.clear();
     await _cookieStore.clear();
   }
@@ -128,7 +143,11 @@ class AuthApiClient {
     await _loadCookies();
     final cookieHeader = _cookies.entries.map((entry) => '${entry.key}=${entry.value}').join('; ');
     final csrfToken = _cookies['csrftoken'];
-    return {if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader, 'X-CSRFToken': ?csrfToken};
+    return {
+      if (_token != null) 'Authorization': 'Token $_token',
+      if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader,
+      if (csrfToken != null) 'X-CSRFToken': csrfToken,
+    };
   }
 
   Future<http.Response> authenticatedGet(Uri uri) async {

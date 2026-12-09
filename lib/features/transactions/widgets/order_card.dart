@@ -11,7 +11,7 @@ class OrderCard extends StatelessWidget {
   final Order order;
   final VoidCallback? onAction;
 
-    String? get _actionLabel => switch (order.status) {
+  String? get _actionLabel => switch (order.status) {
     OrderStatus.ongoing =>
       (order.dropoffLocation != null && order.dropoffLocation!.isNotEmpty)
           ? 'Continue payment'
@@ -103,11 +103,13 @@ class OrderCard extends StatelessWidget {
               if (action != null) ...[
                 const SizedBox(width: 12),
                 _ActionButton(
-                    label: action, 
-                    filled: order.status == OrderStatus.ongoing ||
-                        order.status == OrderStatus.delivered ||
-                        order.status == OrderStatus.completed, 
-                    onTap: onAction ?? () {}),
+                  label: action,
+                  filled:
+                      order.status == OrderStatus.ongoing ||
+                      order.status == OrderStatus.delivered ||
+                      order.status == OrderStatus.completed,
+                  onTap: onAction ?? () {},
+                ),
               ],
             ],
           ),
@@ -157,7 +159,11 @@ class _ActionButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           child: Text(
             label,
-            style: TextStyle(color: filled ? Colors.white : WBColors.primary, fontWeight: FontWeight.w600, fontSize: 15),
+            style: TextStyle(
+              color: filled ? Colors.white : WBColors.primary,
+              fontWeight: FontWeight.w600,
+              fontSize: 15,
+            ),
           ),
         ),
       ),

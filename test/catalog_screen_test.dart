@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:wearback_mobile/features/account/services/auth_session.dart';
 import 'package:wearback_mobile/features/listings/screens/catalog_screen.dart';
 import 'package:wearback_mobile/features/listings/services/listing_service.dart';
+import 'package:wearback_mobile/features/transactions/services/api_client_carts.dart';
+import 'package:wearback_mobile/features/transactions/services/carts_service.dart';
 
 Map<String, dynamic> listingJson(int id, String name, String? price) => {
   'id': id,
@@ -27,6 +30,19 @@ Map<String, dynamic> listingJson(int id, String name, String? price) => {
   'created_at': '2026-12-05T10:00:00Z',
   'updated_at': '2026-12-05T10:00:00Z',
 };
+
+CartController createTestCartController() {
+  final cartApiClient = CartApiClient(
+    client: MockClient((_) async => http.Response('[]', 200)),
+    headersProvider: () async => <String, String>{},
+  );
+
+  return CartController(apiClient: cartApiClient);
+}
+
+AuthSessionController createTestAuthSession() {
+  return AuthSessionController();
+}
 
 void main() {
   testWidgets('shows listings and loads the next API page', (tester) async {
@@ -55,9 +71,13 @@ void main() {
       }),
     );
 
+    final cartController = createTestCartController();
+    final authSession = createTestAuthSession();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: CatalogScreen(client: client)),
+        home: Scaffold(
+          body: CatalogScreen(client: client, cartController: cartController, authSession: authSession),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -86,9 +106,13 @@ void main() {
       }),
     );
 
+    final cartController = createTestCartController();
+    final authSession = createTestAuthSession();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: CatalogScreen(client: client)),
+        home: Scaffold(
+          body: CatalogScreen(client: client, cartController: cartController, authSession: authSession),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -122,9 +146,13 @@ void main() {
       }),
     );
 
+    final cartController = createTestCartController();
+    final authSession = createTestAuthSession();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: CatalogScreen(client: client)),
+        home: Scaffold(
+          body: CatalogScreen(client: client, cartController: cartController, authSession: authSession),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -156,9 +184,13 @@ void main() {
       }),
     );
 
+    final cartController = createTestCartController();
+    final authSession = createTestAuthSession();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: CatalogScreen(client: client)),
+        home: Scaffold(
+          body: CatalogScreen(client: client, cartController: cartController, authSession: authSession),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -218,10 +250,14 @@ void main() {
       }),
     );
 
+    final cartController = createTestCartController();
+    final authSession = createTestAuthSession();
     // Guest sees no Jual button.
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: CatalogScreen(client: client)),
+        home: Scaffold(
+          body: CatalogScreen(client: client, cartController: cartController, authSession: authSession),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -232,7 +268,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: CatalogScreen(key: const ValueKey('signed-in'), client: client, currentUserId: 3),
+          body: CatalogScreen(
+            key: const ValueKey('signed-in'),
+            client: client,
+            currentUserId: 3,
+            cartController: cartController,
+            authSession: authSession
+          ),
         ),
       ),
     );
@@ -279,9 +321,13 @@ void main() {
       }),
     );
 
+    final cartController = createTestCartController();
+    final authSession = createTestAuthSession();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: CatalogScreen(client: client)),
+        home: Scaffold(
+          body: CatalogScreen(client: client, cartController: cartController, authSession: authSession),
+        ),
       ),
     );
     await tester.pumpAndSettle();

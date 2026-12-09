@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-
-import 'package:wearback_mobile/auth/auth_state.dart';
+import 'package:wearback_mobile/features/account/services/auth_session.dart';
 import 'package:wearback_mobile/features/dropoff/screens/dropoff_screen.dart';
 import 'package:wearback_mobile/features/reviews/screens/review_list_screen.dart';
 import 'package:wearback_mobile/features/transactions/models/order.dart';
@@ -13,10 +11,17 @@ import 'package:wearback_mobile/features/transactions/widgets/order_card.dart';
 import 'package:wearback_mobile/features/transactions/widgets/order_empty.dart';
 import 'package:wearback_mobile/features/transactions/widgets/order_header.dart';
 
-
 class TransactionHistoryScreen extends StatefulWidget {
-  const TransactionHistoryScreen({super.key, this.orders, this.onTabSelected, this.onOpenCart, this.onOrderAction});
-  
+  const TransactionHistoryScreen({
+    super.key,
+    required this.authSession,
+    this.orders,
+    this.onTabSelected,
+    this.onOpenCart,
+    this.onOrderAction,
+  });
+
+  final AuthSessionController authSession;
   final List<Order>? orders;
   final ValueChanged<int>? onTabSelected;
   final VoidCallback? onOpenCart;
@@ -29,7 +34,7 @@ class TransactionHistoryScreen extends StatefulWidget {
 class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
   static const _filters = ['All', 'Ongoing', 'Shipped', 'Completed', 'Cancelled'];
 
-  final TransactionService _transactionService = TransactionService();
+  late final TransactionService _transactionService;
 
   int _filterIndex = 0;
   String _query = '';
@@ -39,24 +44,32 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
   @override
   void initState() {
     super.initState();
+    _transactionService = TransactionService(get: widget.authSession.api.authenticatedGet);
     _ordersFuture = _loadOrders();
   }
 
   Future<List<Order>> _loadOrders() async {
-    if (widget.orders != null) {
-      return widget.orders!;
+    if (widget.orders != null) return widget.orders!;
+
+    final session = widget.authSession;
+
+    // Tunggu pemulihan session jika belum selesai.
+    if (!session.initialized && session.isLoading) {
+      while (session.isLoading) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
     }
 
-    // Ambil token
-    final authState = context.read<AuthState>();
-    final token = authState.token;
+    // Jika belum pernah restore, jalankan restore.
+    if (!session.initialized && !session.isLoading) {
+      await session.restore();
+    }
 
-    if (token == null || token.isEmpty) {
+    if (session.user == null) {
       throw Exception('Silakan login terlebih dahulu.');
     }
 
-    // Ambil transaksi
-    return _transactionService.getTransactionHistory(token: token);
+    return _transactionService.getTransactionHistory();
   }
 
   bool _matchesFilter(Order order) => switch (_filterIndex) {
@@ -105,13 +118,16 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
       _ordersFuture = _loadOrders();
     });
   }
-  
+
   Future<void> _openCart() async {
     final checkedOut = await Navigator.push<bool>(
       context,
-      MaterialPageRoute<bool>(builder: (_) => const CartScreen()),
+      MaterialPageRoute<bool>(builder: (_) => CartScreen(authSession: widget.authSession)),
     );
-    if (checkedOut == true && mounted) _retryLoad();
+
+    if (checkedOut == true && mounted) {
+      _retryLoad();
+    }
   }
 
   @override

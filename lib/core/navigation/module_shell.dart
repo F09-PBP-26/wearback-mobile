@@ -15,6 +15,8 @@ import 'package:wearback_mobile/features/listings/services/listing_service.dart'
 import 'package:wearback_mobile/features/reviews/screens/review_list_screen.dart';
 import 'package:wearback_mobile/features/reviews/services/review_service.dart';
 import 'package:wearback_mobile/features/transactions/screens/transaction_history_screen.dart';
+import 'package:wearback_mobile/features/transactions/services/api_client_carts.dart';
+import 'package:wearback_mobile/features/transactions/services/carts_service.dart';
 
 class _BottomNavPalette {
   static const Color surface = Colors.white;
@@ -54,6 +56,8 @@ class _ModuleShellState extends State<ModuleShell> {
   late final bool _ownsSession;
   late final ListingApiClient _catalogClient;
   late final bool _ownsCatalogClient;
+  late final CartApiClient _cartApiClient;
+  late final CartController _cartController;
 
   @override
   void initState() {
@@ -65,12 +69,19 @@ class _ModuleShellState extends State<ModuleShell> {
     _catalogClient =
         widget.catalogClient ??
         ListingApiClient(listEndpoint: ApiConfig.listingsEndpoint, headersProvider: _session.sessionHeaders);
+
+    _cartApiClient = CartApiClient(headersProvider: _session.sessionHeaders);
+
+    _cartController = CartController(apiClient: _cartApiClient);
+
     unawaited(_session.restore());
   }
 
   @override
   void dispose() {
     _session.removeListener(_onSessionChanged);
+    _cartController.dispose();
+    _cartApiClient.close();
     if (_ownsCatalogClient) _catalogClient.close();
     if (_ownsSession) _session.dispose();
     super.dispose();
@@ -111,10 +122,26 @@ class _ModuleShellState extends State<ModuleShell> {
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ProfileEditScreen(session: _session)));
   }
 
+  void _openOrdersAfterCheckout(BuildContext context) {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+
+    if (!mounted) return;
+
+    setState(() {
+      _selectedTab = _NavTab.orders;
+    });
+  }
+
   Widget _screenFor(_NavTab tab) => switch (tab) {
-    _NavTab.catalog => CatalogScreen(client: _catalogClient, currentUserId: widget.currentUserId ?? _session.user?.id),
+    _NavTab.catalog => CatalogScreen(
+      client: _catalogClient,
+      currentUserId: widget.currentUserId ?? _session.user?.id,
+      cartController: _cartController,
+      authSession: _session,
+      onCheckoutSuccess: _openOrdersAfterCheckout,
+    ),
     _NavTab.auction => const AuctionBrowsingScreen(),
-    _NavTab.orders => const TransactionHistoryScreen(),
+    _NavTab.orders => TransactionHistoryScreen(authSession: _session),
     _NavTab.account => AccountScreen(
       session: _session,
       onEditProfile: _openProfileEdit,

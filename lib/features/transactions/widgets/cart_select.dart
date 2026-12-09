@@ -20,16 +20,13 @@ class WBCheckbox extends StatelessWidget {
       decoration: BoxDecoration(
         color: filled ? WBColors.primary : Colors.white,
         borderRadius: BorderRadius.circular(7),
-        border: Border.all(
-          color: filled ? WBColors.primary : WBColors.fieldBorder,
-          width: 1.5,
-        ),
+        border: Border.all(color: filled ? WBColors.primary : WBColors.fieldBorder, width: 1.5),
       ),
       child: state == true
           ? const Icon(Icons.check, size: _size * 0.65, color: Colors.white)
           : state == null
-              ? const Icon(Icons.remove, size: _size * 0.7, color: Colors.white)
-              : null,
+          ? const Icon(Icons.remove, size: _size * 0.7, color: Colors.white)
+          : null,
     );
   }
 }
@@ -62,20 +59,13 @@ class CartSelectAllRow extends StatelessWidget {
               const SizedBox(width: 12),
               const Text(
                 'Select all',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: WBColors.primary,
-                ),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: WBColors.primary),
               ),
             ],
           ),
         ),
         const Spacer(),
-        Text(
-          '$selectedCount of $total selected',
-          style: const TextStyle(fontSize: 15, color: WBColors.muted),
-        ),
+        Text('$selectedCount of $total selected', style: const TextStyle(fontSize: 15, color: WBColors.muted)),
       ],
     );
   }

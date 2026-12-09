@@ -1,29 +1,25 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
-import 'package:wearback_mobile/auth/auth_state.dart';
+import 'package:wearback_mobile/features/account/services/auth_session.dart';
 
-import '../models/cart.dart';
-import '../models/wb_colors.dart';
-import '../services/api_client_carts.dart';
-import '../services/carts_service.dart';
-import '../widgets/cart_buy.dart';
-import '../widgets/cart_card.dart';
-import '../widgets/cart_empty.dart';
-import '../widgets/cart_header.dart';
-import '../widgets/cart_remove_component.dart';
-import '../widgets/cart_select.dart';
-import '../widgets/cart_summary.dart';
+import 'package:wearback_mobile/features/transactions/models/cart.dart';
+import 'package:wearback_mobile/features/transactions/models/wb_colors.dart';
+import 'package:wearback_mobile/features/transactions/screens/transaction_history_screen.dart';
+import 'package:wearback_mobile/features/transactions/services/api_client_carts.dart';
+import 'package:wearback_mobile/features/transactions/services/carts_service.dart';
+import 'package:wearback_mobile/features/transactions/widgets/cart_buy.dart';
+import 'package:wearback_mobile/features/transactions/widgets/cart_card.dart';
+import 'package:wearback_mobile/features/transactions/widgets/cart_empty.dart';
+import 'package:wearback_mobile/features/transactions/widgets/cart_header.dart';
+import 'package:wearback_mobile/features/transactions/widgets/cart_remove_component.dart';
+import 'package:wearback_mobile/features/transactions/widgets/cart_select.dart';
+import 'package:wearback_mobile/features/transactions/widgets/cart_summary.dart';
 
 class CartScreen extends StatefulWidget {
-  const CartScreen({
-    super.key,
-    this.controller,
-    this.onCheckoutSuccess,
-  });
+  const CartScreen({super.key, this.controller, this.authSession, this.onCheckoutSuccess});
 
   final CartController? controller;
+  final AuthSessionController? authSession;
   final void Function(BuildContext context)? onCheckoutSuccess;
 
   @override
@@ -44,27 +40,63 @@ class _CartScreenState extends State<CartScreen> {
     if (_initialized) return;
     _initialized = true;
 
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initializeCart();
+    });
+  }
+
+  Future<void> _initializeCart() async {
+    // Jika controller diberikan dari luar, gunakan controller tersebut.
     if (widget.controller != null) {
       _c = widget.controller;
-    } else {
-      final token = context.read<AuthState>().token;
 
-      if (token == null || token.isEmpty) {
-        _authError = 'Silakan login terlebih dahulu untuk melihat cart.';
-        return;
-      }
-
-      _c = CartController(
-        apiClient: CartApiClient(),
-        token: token,
-      );
-
-      _ownsController = true;
+      if (mounted) setState(() {});
+      await _c!.load();
+      return;
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _c?.load();
-    });
+    final session = widget.authSession;
+
+    if (session == null) {
+      if (mounted) {
+        setState(() {
+          _authError = 'Session autentikasi tidak tersedia.';
+        });
+      }
+      return;
+    }
+
+    // Tunggu jika pemulihan session sedang berlangsung.
+    while (mounted && session.isLoading) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+
+    if (!mounted) return;
+
+    // Pulihkan session jika belum pernah diinisialisasi.
+    if (!session.initialized) {
+      await session.restore();
+    }
+
+    if (!mounted) return;
+
+    if (session.user == null) {
+      setState(() {
+        _authError = session.restoreError ?? 'Silakan login terlebih dahulu untuk melihat cart.';
+      });
+      return;
+    }
+
+    // Gunakan sessionHeaders dari AuthSessionController.
+    final apiClient = CartApiClient(headersProvider: session.sessionHeaders);
+
+    _c = CartController(apiClient: apiClient);
+
+    _ownsController = true;
+
+    setState(() {});
+
+    await _c!.load();
   }
 
   @override
@@ -85,6 +117,12 @@ class _CartScreenState extends State<CartScreen> {
       await controller.checkout();
 
       if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Checkout berhasil!'),
+        ),
+      );
 
       if (widget.onCheckoutSuccess != null) {
         widget.onCheckoutSuccess!(context);
@@ -117,9 +155,7 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   void _toast(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   @override
@@ -130,10 +166,7 @@ class _CartScreenState extends State<CartScreen> {
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(
-              _authError!,
-              textAlign: TextAlign.center,
-            ),
+            child: Text(_authError!, textAlign: TextAlign.center),
           ),
         ),
       );
@@ -142,9 +175,7 @@ class _CartScreenState extends State<CartScreen> {
     final controller = _c;
 
     if (controller == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return ListenableBuilder(
@@ -178,9 +209,7 @@ class _CartScreenState extends State<CartScreen> {
     final controller = _c!;
 
     if (controller.loading && controller.items.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: WBColors.primary),
-      );
+      return const Center(child: CircularProgressIndicator(color: WBColors.primary));
     }
 
     if (controller.error != null && controller.items.isEmpty) {
@@ -190,16 +219,11 @@ class _CartScreenState extends State<CartScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                controller.error!,
-                textAlign: TextAlign.center,
-              ),
+              Text(controller.error!, textAlign: TextAlign.center),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: controller.load,
-                style: FilledButton.styleFrom(
-                  backgroundColor: WBColors.primary,
-                ),
+                style: FilledButton.styleFrom(backgroundColor: WBColors.primary),
                 child: const Text('Try again'),
               ),
             ],
@@ -215,14 +239,7 @@ class _CartScreenState extends State<CartScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
       children: [
-        Text(
-          'Your cart',
-          style: GoogleFonts.instrumentSerif(
-            fontSize: 48,
-            height: 1.1,
-            color: WBColors.primary,
-          ),
-        ),
+        Text('Your cart', style: GoogleFonts.instrumentSerif(fontSize: 48, height: 1.1, color: WBColors.primary)),
         const SizedBox(height: 20),
         CartSelectAllRow(
           state: controller.selectAllState,
@@ -236,10 +253,8 @@ class _CartScreenState extends State<CartScreen> {
             item: item,
             onToggle: () => controller.toggleSelected(item.id),
             onRemove: () => _confirmRemove(item),
-            onIncrease:
-                item.canIncrease ? () => controller.increase(item.id) : null,
-            onDecrease:
-                item.canDecrease ? () => controller.decrease(item.id) : null,
+            onIncrease: item.canIncrease ? () => controller.increase(item.id) : null,
+            onDecrease: item.canDecrease ? () => controller.decrease(item.id) : null,
           ),
           const SizedBox(height: 12),
         ],

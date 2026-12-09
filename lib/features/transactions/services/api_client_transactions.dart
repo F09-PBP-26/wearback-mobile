@@ -5,15 +5,12 @@ import 'package:wearback_mobile/core/config/api_config.dart';
 import 'package:wearback_mobile/features/transactions/models/order.dart';
 
 class TransactionService {
-  TransactionService({http.Client? client}) : _client = client ?? http.Client();
+  TransactionService({required this.get});
 
-  final http.Client _client;
+  final Future<http.Response> Function(Uri uri) get;
 
-  Future<List<Order>> getTransactionHistory({required String token}) async {
-    final response = await _client.get(
-      ApiConfig.resolveEndpoint('/api/v1/transactions/history/'),
-      headers: {'Accept': 'application/json', 'Authorization': 'Token $token'},
-    );
+  Future<List<Order>> getTransactionHistory() async {
+    final response = await get(ApiConfig.resolveEndpoint('/api/v1/transactions/history/'));
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(
@@ -22,12 +19,10 @@ class TransactionService {
       );
     }
 
-    final decoded = jsonDecode(response.body) as List<dynamic>;
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>;
 
     return decoded.map((item) => Order.fromJson(item as Map<String, dynamic>)).toList();
   }
 
-  void close() {
-    _client.close();
-  }
+  void close() {}
 }
