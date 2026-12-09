@@ -234,7 +234,7 @@ APK hasil build berada di `build/app/outputs/flutter-apk/app-release.apk`. Sebel
 | Referensi desain dari proyek web | [Figma WearBack PTS](https://ristek.link/PBP2026-F09-Figma); belum diverifikasi mencakup rancangan mobile. |
 | APK di GitHub Releases | Belum tersedia; tautan langsung APK akan ditambahkan setelah rilis. |
 | APK di Bitrise | Belum tersedia; tautan distribusi akan ditambahkan setelah rilis. |
-| Video promosi (bonus) | Belum tersedia. |
+| Video promosi (bonus) | [Video Promosi WearBack Mobile](Recording_12_9_2026_10_59_03_PM.mp4) |
 
 ## Tahapan Pengumpulan
 
