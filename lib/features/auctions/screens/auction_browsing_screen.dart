@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:wearback_mobile/core/widgets/wearback_top_bar.dart';
 import 'package:wearback_mobile/features/auctions/models/auction.dart';
 import 'package:wearback_mobile/features/auctions/screens/auction_detail_screen.dart';
 import 'package:wearback_mobile/features/auctions/services/auction_service.dart';
@@ -11,7 +11,6 @@ class _AuctionPalette {
   static const Color ink = Color(0xFF263D30);
   static const Color muted = Color(0xFF69756B);
   static const Color border = Color(0xFFE1E6DF);
-  static const Color searchFill = Color(0xFFE4EAE5);
 }
 
 class AuctionBrowsingScreen extends StatefulWidget {
@@ -190,59 +189,27 @@ class _AuctionBrowsingScreenState extends State<AuctionBrowsingScreen> {
     ],
   );
 
-  Widget _buildHeader() => Container(
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      border: Border(bottom: BorderSide(color: Color(0xFFE5EBE6))),
-    ),
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-    child: Column(
-      children: [
-        Row(
-          children: [
-            SvgPicture.asset('assets/img/brand.svg', height: 28, semanticsLabel: 'WearBack'),
-            const Spacer(),
-            IconButton(
-              tooltip: 'Muat ulang lelang',
-              onPressed: _loading ? null : () => _load(_page),
-              icon: const Icon(Icons.refresh, color: _AuctionPalette.ink, size: 20),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Container(
-          height: 38,
-          decoration: BoxDecoration(
-            color: _AuctionPalette.searchFill,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: const Color(0xFFBFC7C1)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _searchController,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => _load(1),
-                  decoration: const InputDecoration(
-                    hintText: 'Cari lelang aktif',
-                    hintStyle: TextStyle(color: _AuctionPalette.muted, fontSize: 13),
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.only(left: 14, top: 10, bottom: 10),
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Cari',
-                onPressed: () => _load(1),
-                icon: const Icon(Icons.search, color: _AuctionPalette.ink, size: 20),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
+  Widget _buildHeader() => WearBackTopBar(
+    actions: [
+      IconButton(
+        tooltip: 'Muat ulang lelang',
+        onPressed: _loading ? null : () => _load(_page),
+        visualDensity: VisualDensity.compact,
+        color: WearBackTopBarPalette.primary,
+        icon: const Icon(Icons.refresh, size: 20),
+      ),
+    ],
+    searchController: _searchController,
+    searchHint: 'Cari lelang aktif',
+    onSearchChanged: (_) => setState(() {}),
+    onSearchSubmitted: (_) => _load(1),
+    onSearchPressed: () => _load(1),
+    showSearchClear: _searchController.text.isNotEmpty,
+    onSearchClear: () {
+      _searchController.clear();
+      setState(() {});
+      _load(1);
+    },
   );
 
   Widget _buildControls() => Wrap(
