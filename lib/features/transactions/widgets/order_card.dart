@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'package:wearback_mobile/features/transactions/models/format.dart';
 import 'package:wearback_mobile/features/transactions/models/order.dart';
 import 'package:wearback_mobile/features/transactions/models/wb_colors.dart';
@@ -8,16 +7,15 @@ import 'package:wearback_mobile/features/transactions/widgets/order_status.dart'
 
 class OrderCard extends StatelessWidget {
   const OrderCard({super.key, required this.order, this.onAction});
+
   final Order order;
   final VoidCallback? onAction;
 
-    String? get _actionLabel => switch (order.status) {
+  String? get _actionLabel => switch (order.status) {
     OrderStatus.ongoing =>
-      (order.dropoffLocation != null && order.dropoffLocation!.isNotEmpty)
-          ? 'Continue payment'
-          : 'Set drop-off location',
-    OrderStatus.paid => 'View order details',
-    OrderStatus.delivered || OrderStatus.completed => 'Check details',
+      (order.dropoffLocation != null && order.dropoffLocation!.isNotEmpty) ? 'Lanjut bayar' : 'Atur lokasi drop-off',
+    OrderStatus.paid => 'Lihat detail',
+    OrderStatus.delivered || OrderStatus.completed => 'Cek detail',
     OrderStatus.cancelled => null,
   };
 
@@ -43,7 +41,7 @@ class OrderCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Order #${order.displayNumber}',
+                      'Pesanan #${order.displayNumber}',
                       style: const TextStyle(color: WBColors.primary, fontWeight: FontWeight.w700, fontSize: 18),
                     ),
                     const SizedBox(height: 4),
@@ -80,9 +78,9 @@ class OrderCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       [
-                        '${order.itemCount} item${order.itemCount != 1 ? 's' : ''}',
+                        '${order.itemCount} item',
                         if (order.sellerName != null && order.sellerName!.isNotEmpty) order.sellerName!,
-                      ].join(' . '),
+                      ].join(' · '),
                       style: const TextStyle(color: WBColors.muted, fontSize: 14),
                     ),
                     const SizedBox(height: 4),
@@ -103,11 +101,13 @@ class OrderCard extends StatelessWidget {
               if (action != null) ...[
                 const SizedBox(width: 12),
                 _ActionButton(
-                    label: action, 
-                    filled: order.status == OrderStatus.ongoing ||
-                        order.status == OrderStatus.delivered ||
-                        order.status == OrderStatus.completed, 
-                    onTap: onAction ?? () {}),
+                  label: action,
+                  filled:
+                      order.status == OrderStatus.ongoing ||
+                      order.status == OrderStatus.delivered ||
+                      order.status == OrderStatus.completed,
+                  onTap: onAction ?? () {},
+                ),
               ],
             ],
           ),
@@ -119,6 +119,7 @@ class OrderCard extends StatelessWidget {
 
 class _Thumb extends StatelessWidget {
   const _Thumb({this.url});
+
   final String? url;
 
   @override
@@ -138,6 +139,7 @@ class _Thumb extends StatelessWidget {
 
 class _ActionButton extends StatelessWidget {
   const _ActionButton({required this.label, required this.filled, required this.onTap});
+
   final String label;
   final bool filled;
   final VoidCallback onTap;
@@ -151,13 +153,17 @@ class _ActionButton extends StatelessWidget {
         side: BorderSide(color: filled ? WBColors.primary : WBColors.border),
       ),
       child: InkWell(
-        customBorder: const RoundedRectangleBorder(),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Text(
             label,
-            style: TextStyle(color: filled ? Colors.white : WBColors.primary, fontWeight: FontWeight.w600, fontSize: 15),
+            style: TextStyle(
+              color: filled ? Colors.white : WBColors.primary,
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+            ),
           ),
         ),
       ),

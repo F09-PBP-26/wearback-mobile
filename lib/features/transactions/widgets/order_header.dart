@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-
 import 'package:wearback_mobile/features/transactions/models/wb_colors.dart';
 
-/// Header (logo, cart, search)
+/// Header (logo, keranjang, pencarian)
 class OrdersHeader extends StatelessWidget {
   const OrdersHeader({super.key, required this.onQueryChanged, this.onCart});
+
   final ValueChanged<String> onQueryChanged;
   final VoidCallback? onCart;
 
@@ -16,50 +15,53 @@ class OrdersHeader extends StatelessWidget {
         color: WBColors.surface,
         border: Border(bottom: BorderSide(color: WBColors.border)),
       ),
-      padding: const EdgeInsets.fromLTRB(24, 14, 24, 20),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       child: Column(
         children: [
           Row(
             children: [
-              const Icon(Icons.autorenew_sharp, color: WBColors.secondary, size: 28),
-              const SizedBox(width: 8),
-              RichText(
-                text: TextSpan(
-                  style: TextStyle(
-                    fontFamily: GoogleFonts.instrumentSerif().fontFamily,
-                    fontSize: 48,
-                    height: 1.1,
+              const Icon(Icons.autorenew_sharp, color: WBColors.secondary, size: 24),
+              const SizedBox(width: 6),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: RichText(
+                    text: const TextSpan(
+                      style: TextStyle(fontFamily: 'serif', fontSize: 34, height: 1.1, fontWeight: FontWeight.w600),
+                      children: [
+                        TextSpan(
+                          text: 'Wear',
+                          style: TextStyle(color: WBColors.primary),
+                        ),
+                        TextSpan(
+                          text: 'Back',
+                          style: TextStyle(color: WBColors.secondary),
+                        ),
+                      ],
+                    ),
                   ),
-                  children: const [
-                    TextSpan(
-                      text: 'Wear',
-                      style: TextStyle(color: WBColors.primary),
-                    ),
-                    TextSpan(
-                      text: 'Back',
-                      style: TextStyle(color: WBColors.secondary),
-                    ),
-                  ],
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               InkWell(
                 borderRadius: BorderRadius.circular(22),
                 onTap: onCart,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
                     color: WBColors.field,
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(color: WBColors.fieldBorder),
                   ),
                   child: const Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.shopping_cart_outlined, size: 20, color: WBColors.primary),
-                      SizedBox(width: 8),
+                      Icon(Icons.shopping_cart_outlined, size: 18, color: WBColors.primary),
+                      SizedBox(width: 6),
                       Text(
-                        'Cart',
-                        style: TextStyle(color: WBColors.primary, fontWeight: FontWeight.w600, fontSize: 16),
+                        'Keranjang',
+                        style: TextStyle(color: WBColors.primary, fontWeight: FontWeight.w600, fontSize: 14),
                       ),
                     ],
                   ),
@@ -67,16 +69,16 @@ class OrdersHeader extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           TextField(
             onChanged: onQueryChanged,
             style: const TextStyle(fontSize: 16, color: WBColors.primary),
             decoration: InputDecoration(
-              hintText: 'Search orders or items',
+              hintText: 'Cari pesanan atau produk',
               hintStyle: const TextStyle(color: WBColors.muted, fontSize: 16),
               filled: true,
               fillColor: WBColors.field,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               suffixIcon: const Icon(Icons.search, color: WBColors.primary, size: 22),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(28),

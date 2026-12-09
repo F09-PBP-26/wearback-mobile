@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-
-import '../models/wb_colors.dart';
+import 'package:wearback_mobile/features/transactions/models/wb_colors.dart';
 
 class WBCheckbox extends StatelessWidget {
   const WBCheckbox({super.key, required this.state});
 
-  /// true = checked, null = indeterminate, false = empty
+  /// true = dipilih, null = sebagian, false = kosong
   final bool? state;
 
   static const double _size = 26;
@@ -20,16 +19,13 @@ class WBCheckbox extends StatelessWidget {
       decoration: BoxDecoration(
         color: filled ? WBColors.primary : Colors.white,
         borderRadius: BorderRadius.circular(7),
-        border: Border.all(
-          color: filled ? WBColors.primary : WBColors.fieldBorder,
-          width: 1.5,
-        ),
+        border: Border.all(color: filled ? WBColors.primary : WBColors.fieldBorder, width: 1.5),
       ),
       child: state == true
           ? const Icon(Icons.check, size: _size * 0.65, color: Colors.white)
           : state == null
-              ? const Icon(Icons.remove, size: _size * 0.7, color: Colors.white)
-              : null,
+          ? const Icon(Icons.remove, size: _size * 0.7, color: Colors.white)
+          : null,
     );
   }
 }
@@ -43,7 +39,6 @@ class CartSelectAllRow extends StatelessWidget {
     required this.onTap,
   });
 
-  /// true = all, null = some, false = none (matches CartController.selectAllState)
   final bool? state;
   final int selectedCount;
   final int total;
@@ -61,21 +56,14 @@ class CartSelectAllRow extends StatelessWidget {
               WBCheckbox(state: state),
               const SizedBox(width: 12),
               const Text(
-                'Select all',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: WBColors.primary,
-                ),
+                'Pilih semua',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: WBColors.primary),
               ),
             ],
           ),
         ),
         const Spacer(),
-        Text(
-          '$selectedCount of $total selected',
-          style: const TextStyle(fontSize: 15, color: WBColors.muted),
-        ),
+        Text('$selectedCount dari $total dipilih', style: const TextStyle(fontSize: 15, color: WBColors.muted)),
       ],
     );
   }

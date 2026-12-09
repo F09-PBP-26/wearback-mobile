@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-
 import 'package:wearback_mobile/features/transactions/models/order.dart';
 import 'package:wearback_mobile/features/transactions/models/wb_colors.dart';
 
 class OrderFooterText extends StatelessWidget {
   const OrderFooterText({super.key, required this.order});
+
   final Order order;
 
   static const _muted = TextStyle(color: WBColors.muted, fontSize: 14);
@@ -17,33 +17,34 @@ class OrderFooterText extends StatelessWidget {
       case OrderStatus.ongoing:
         return _Countdown(deadline: order.paymentDeadline);
       case OrderStatus.completed:
-        return const Text('Purchase completed', style: _muted);
+        return const Text('Pembelian selesai', style: _muted);
       case OrderStatus.delivered:
-        return const Text('Item delivered', style: _muted);
+        return const Text('Barang telah diterima', style: _muted);
       case OrderStatus.paid:
-        return const Text('Payment confirmed · Waiting for the seller to complete the order', style: _muted);
+        return const Text('Pembayaran dikonfirmasi · Menunggu penjual menyelesaikan pesanan', style: _muted);
       case OrderStatus.cancelled:
         if (order.paymentExpired) {
           return const Text.rich(
             TextSpan(
               style: _muted,
               children: [
-                TextSpan(text: 'Awaiting payment · '),
+                TextSpan(text: 'Menunggu pembayaran · '),
                 TextSpan(
-                  text: 'Payment time expired',
+                  text: 'Waktu pembayaran habis',
                   style: TextStyle(color: WBColors.red),
                 ),
               ],
             ),
           );
         }
-        return const Text('This transaction was cancelled', style: _muted);
+        return const Text('Transaksi ini dibatalkan', style: _muted);
     }
   }
 }
 
 class _Countdown extends StatefulWidget {
   const _Countdown({this.deadline});
+
   final DateTime? deadline;
 
   @override
@@ -56,7 +57,9 @@ class _CountdownState extends State<_Countdown> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -70,16 +73,16 @@ class _CountdownState extends State<_Countdown> {
   @override
   Widget build(BuildContext context) {
     final d = widget.deadline;
-    var text = 'Awaiting payment';
+    var text = 'Menunggu pembayaran';
     if (d != null) {
       final left = d.difference(DateTime.now());
       if (left.isNegative) {
-        text = 'Awaiting payment · Payment time expired';
+        text = 'Menunggu pembayaran · Waktu pembayaran habis';
       } else {
         text =
-            'Awaiting payment · '
-            '${_two(left.inHours)}:${_two(left.inMinutes % 60)}:'
-            '${_two(left.inSeconds % 60)} left';
+            'Menunggu pembayaran · '
+            'Tersisa ${_two(left.inHours)}:${_two(left.inMinutes % 60)}:'
+            '${_two(left.inSeconds % 60)}';
       }
     }
     return Text(text, style: const TextStyle(color: WBColors.secondary, fontSize: 14));

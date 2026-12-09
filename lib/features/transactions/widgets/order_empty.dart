@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'package:wearback_mobile/features/transactions/models/wb_colors.dart';
 
 class OrdersEmptyState extends StatelessWidget {
@@ -14,11 +13,11 @@ class OrdersEmptyState extends StatelessWidget {
           Icon(Icons.receipt_long_outlined, size: 48, color: WBColors.muted),
           SizedBox(height: 12),
           Text(
-            'No transactions yet',
+            'Belum ada transaksi',
             style: TextStyle(color: WBColors.primary, fontWeight: FontWeight.w700, fontSize: 16),
           ),
           SizedBox(height: 4),
-          Text('Your purchases will appear here.', style: TextStyle(color: WBColors.muted, fontSize: 14)),
+          Text('Pesanan kamu akan muncul di sini.', style: TextStyle(color: WBColors.muted, fontSize: 14)),
         ],
       ),
     );

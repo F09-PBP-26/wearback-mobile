@@ -93,7 +93,7 @@ void main() {
 
     const tabs = <({String label, String? appBarTitle, Type screen})>[
       (label: 'Lelang', appBarTitle: null, screen: AuctionBrowsingScreen),
-      (label: 'Pesanan', appBarTitle: 'Transaksi & Riwayat', screen: TransactionHistoryScreen),
+      (label: 'Pesanan', appBarTitle: null, screen: TransactionHistoryScreen),
       (label: 'Akun', appBarTitle: null, screen: AccountScreen),
       (label: 'Katalog', appBarTitle: null, screen: CatalogScreen),
     ];

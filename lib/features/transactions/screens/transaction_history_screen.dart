@@ -1,35 +1,47 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-
-import 'package:wearback_mobile/auth/auth_state.dart';
-import 'package:wearback_mobile/features/dropoff/screens/dropoff_screen.dart';
-import 'package:wearback_mobile/features/reviews/screens/review_list_screen.dart';
 import 'package:wearback_mobile/features/transactions/models/order.dart';
 import 'package:wearback_mobile/features/transactions/models/wb_colors.dart';
 import 'package:wearback_mobile/features/transactions/screens/cart_screen.dart';
+import 'package:wearback_mobile/features/transactions/services/api_client_carts.dart';
 import 'package:wearback_mobile/features/transactions/services/api_client_transactions.dart';
 import 'package:wearback_mobile/features/transactions/widgets/filter.dart';
 import 'package:wearback_mobile/features/transactions/widgets/order_card.dart';
 import 'package:wearback_mobile/features/transactions/widgets/order_empty.dart';
 import 'package:wearback_mobile/features/transactions/widgets/order_header.dart';
 
-
 class TransactionHistoryScreen extends StatefulWidget {
-  const TransactionHistoryScreen({super.key, this.orders, this.onTabSelected, this.onOpenCart, this.onOrderAction});
-  
+  const TransactionHistoryScreen({
+    super.key,
+    this.orders,
+    this.service,
+    this.cartClient,
+    this.authenticated = true,
+    this.onAuthenticate,
+    this.onOpenCart,
+    this.onOrderAction,
+    this.onOpenDropoff,
+    this.onOpenReviews,
+  });
+
   final List<Order>? orders;
-  final ValueChanged<int>? onTabSelected;
+  final TransactionService? service;
+  final CartApiClient? cartClient;
+  final bool authenticated;
+  final Future<bool> Function()? onAuthenticate;
   final VoidCallback? onOpenCart;
   final ValueChanged<Order>? onOrderAction;
+  final VoidCallback? onOpenDropoff;
+  final VoidCallback? onOpenReviews;
 
   @override
   State<TransactionHistoryScreen> createState() => _TransactionHistoryScreenState();
 }
 
 class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
-  static const _filters = ['All', 'Ongoing', 'Shipped', 'Completed', 'Cancelled'];
+  static const _filters = ['Semua', 'Berlangsung', 'Dikirim', 'Selesai', 'Dibatalkan'];
 
-  final TransactionService _transactionService = TransactionService();
+  late final TransactionService _transactionService;
+  late final bool _ownsService;
 
   int _filterIndex = 0;
   String _query = '';
@@ -39,24 +51,27 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
   @override
   void initState() {
     super.initState();
+    _ownsService = widget.service == null;
+    _transactionService = widget.service ?? TransactionService();
     _ordersFuture = _loadOrders();
+  }
+
+  @override
+  void didUpdateWidget(covariant TransactionHistoryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.authenticated != widget.authenticated || oldWidget.orders != widget.orders) {
+      _ordersFuture = _loadOrders();
+    }
   }
 
   Future<List<Order>> _loadOrders() async {
     if (widget.orders != null) {
       return widget.orders!;
     }
-
-    // Ambil token
-    final authState = context.read<AuthState>();
-    final token = authState.token;
-
-    if (token == null || token.isEmpty) {
-      throw Exception('Silakan login terlebih dahulu.');
+    if (!widget.authenticated) {
+      return const [];
     }
-
-    // Ambil transaksi
-    return _transactionService.getTransactionHistory(token: token);
+    return _transactionService.getTransactionHistory();
   }
 
   bool _matchesFilter(Order order) => switch (_filterIndex) {
@@ -67,14 +82,13 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
     _ => true,
   };
 
-  // Filter transaksi
   List<Order> _visibleFor(List<Order> allOrders) {
     final q = _query.trim().toLowerCase();
 
     return allOrders.where((order) {
       final bySearch =
           q.isEmpty ||
-          '#${order.displayNumber}'.contains(q) ||
+          '#${order.displayNumber}'.toLowerCase().contains(q) ||
           order.itemName.toLowerCase().contains(q) ||
           (order.sellerName ?? '').toLowerCase().contains(q);
 
@@ -82,21 +96,21 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
     }).toList();
   }
 
-  /// Action Order Card.
   void _handleOrderAction(Order order) {
     if (widget.onOrderAction != null) {
       widget.onOrderAction!(order);
       return;
     }
 
-    final Widget? target = switch (order.status) {
-      OrderStatus.ongoing || OrderStatus.paid => const DropoffScreen(),
-      OrderStatus.delivered || OrderStatus.completed => const ReviewListScreen(),
-      OrderStatus.cancelled => null,
-    };
-
-    if (target != null) {
-      Navigator.push<void>(context, MaterialPageRoute<void>(builder: (_) => target));
+    switch (order.status) {
+      case OrderStatus.ongoing:
+      case OrderStatus.paid:
+        widget.onOpenDropoff?.call();
+      case OrderStatus.delivered:
+      case OrderStatus.completed:
+        widget.onOpenReviews?.call();
+      case OrderStatus.cancelled:
+        break;
     }
   }
 
@@ -105,18 +119,31 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
       _ordersFuture = _loadOrders();
     });
   }
-  
+
+  Future<void> _openLogin() async {
+    final loggedIn = await widget.onAuthenticate?.call();
+    if (loggedIn == true && mounted) {
+      _retryLoad();
+    }
+  }
+
   Future<void> _openCart() async {
+    if (!widget.authenticated && widget.orders == null) {
+      await _openLogin();
+      return;
+    }
     final checkedOut = await Navigator.push<bool>(
       context,
-      MaterialPageRoute<bool>(builder: (_) => const CartScreen()),
+      MaterialPageRoute<bool>(builder: (_) => CartScreen(apiClient: widget.cartClient)),
     );
     if (checkedOut == true && mounted) _retryLoad();
   }
 
   @override
   void dispose() {
-    _transactionService.close();
+    if (_ownsService) {
+      _transactionService.close();
+    }
     super.dispose();
   }
 
@@ -129,78 +156,113 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
         child: Column(
           children: [
             OrdersHeader(onQueryChanged: (v) => setState(() => _query = v), onCart: widget.onOpenCart ?? _openCart),
-            Expanded(
-              child: FutureBuilder<List<Order>>(
-                future: _ordersFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text('Gagal memuat riwayat transaksi.', textAlign: TextAlign.center),
-                            const SizedBox(height: 8),
-                            Text('${snapshot.error}', textAlign: TextAlign.center),
-                            const SizedBox(height: 16),
-                            ElevatedButton(onPressed: _retryLoad, child: const Text('Coba Lagi')),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-
-                  final allOrders = snapshot.data ?? [];
-                  final orders = _visibleFor(allOrders);
-
-                  return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                    children: [
-                      SizedBox(
-                        height: 46,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: _filters.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 10),
-                          itemBuilder: (_, i) => FilterOrder(
-                            label: _filters[i],
-                            selected: i == _filterIndex,
-                            onTap: () {
-                              setState(() => _filterIndex = i);
-                            },
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      if (orders.isEmpty)
-                        const OrdersEmptyState()
-                      else
-                        for (final order in orders) ...[
-                          OrderCard(order: order, onAction: () => _handleOrderAction(order)),
-                          const SizedBox(height: 16),
-                        ],
-                      if (orders.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            'Showing ${orders.length} '
-                            'purchase${orders.length != 1 ? 's' : ''}',
-                            style: const TextStyle(color: WBColors.muted, fontSize: 14),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
+            Expanded(child: _buildContent()),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildContent() {
+    if (!widget.authenticated && widget.orders == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.lock_outline, size: 48, color: WBColors.muted),
+              const SizedBox(height: 12),
+              const Text(
+                'Masuk untuk melihat riwayat transaksi kamu.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: WBColors.primary, fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+              if (widget.onAuthenticate != null) ...[
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _openLogin,
+                  style: FilledButton.styleFrom(backgroundColor: WBColors.primary),
+                  child: const Text('Masuk'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    return FutureBuilder<List<Order>>(
+      future: _ordersFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator(color: WBColors.primary));
+        }
+
+        if (snapshot.hasError) {
+          final error = snapshot.error;
+          final message = error is TransactionApiException
+              ? error.message
+              : 'Gagal memuat riwayat transaksi. Silakan coba lagi.';
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(message, textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: _retryLoad,
+                    style: FilledButton.styleFrom(backgroundColor: WBColors.primary),
+                    child: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final allOrders = snapshot.data ?? [];
+        final orders = _visibleFor(allOrders);
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            SizedBox(
+              height: 46,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _filters.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 10),
+                itemBuilder: (_, i) => FilterOrder(
+                  label: _filters[i],
+                  selected: i == _filterIndex,
+                  onTap: () {
+                    setState(() => _filterIndex = i);
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (orders.isEmpty)
+              const OrdersEmptyState()
+            else
+              for (final order in orders) ...[
+                OrderCard(order: order, onAction: () => _handleOrderAction(order)),
+                const SizedBox(height: 16),
+              ],
+            if (orders.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Menampilkan ${orders.length} pesanan',
+                  style: const TextStyle(color: WBColors.muted, fontSize: 14),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

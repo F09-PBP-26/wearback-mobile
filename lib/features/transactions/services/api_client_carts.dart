@@ -1,161 +1,144 @@
-
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:wearback_mobile/core/config/api_config.dart';
+import 'package:wearback_mobile/core/config/api_http_client.dart';
 import 'package:wearback_mobile/features/transactions/models/cart.dart';
+import 'package:wearback_mobile/features/transactions/services/api_client_transactions.dart';
 
 class CartApiClient {
-  CartApiClient({http.Client? client})
-      : _client = client ?? http.Client();
+  CartApiClient({Uri? endpoint, http.Client? client, this.headersProvider, this.timeout = const Duration(seconds: 15)})
+    : endpoint = endpoint ?? ApiConfig.cartEndpoint,
+      _client = client ?? createApiHttpClient();
 
+  final Uri endpoint;
   final http.Client _client;
+  final TransactionHeadersProvider? headersProvider;
+  final Duration timeout;
 
-  Map<String, String> _headers(String token) => {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        'Authorization': 'Token $token',
-      };
-
-  // GET: Mengambil seluruh item cart milik user.
-  Future<List<CartItem>> fetchCart({
-    required String token,
-  }) async {
-    final response = await _client.get(
-      ApiConfig.resolveEndpoint('/api/v1/cart/'),
-      headers: _headers(token),
-    );
-
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception(
-        'Gagal mengambil cart: '
-        '${response.statusCode} - ${response.body}',
-      );
-    }
-
-    final decoded = jsonDecode(response.body) as List<dynamic>;
-
-    return decoded
-        .map(
-          (item) => CartItem.fromJson(
-            item as Map<String, dynamic>,
-          ),
-        )
-        .toList();
+  Future<Map<String, String>> _headers({bool hasBody = false}) async {
+    return {
+      'Accept': 'application/json',
+      if (hasBody) 'Content-Type': 'application/json',
+      ...?await headersProvider?.call(),
+    };
   }
 
-  // POST: Menambahkan listing ke cart.
-  Future<CartItem> addToCart({
-    required String token,
-    required int listingId,
-    int quantity = 1,
-  }) async {
-    final response = await _client.post(
-      ApiConfig.resolveEndpoint('/api/v1/cart/add/$listingId/'),
-      headers: _headers(token),
-      body: jsonEncode({'quantity': quantity}),
-    );
-
-    _ensureSuccess(response, 'Gagal menambahkan produk ke cart.');
-
-    return CartItem.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
-  }
-
-  // DELETE: Menghapus item cart berdasarkan ID CartItem.
-  Future<void> removeItem({
-    required String token,
-    required int cartId,
-  }) async {
-    final response = await _client.delete(
-      ApiConfig.resolveEndpoint('/api/v1/cart/$cartId/'),
-      headers: _headers(token),
-    );
-
-    _ensureSuccess(response, 'Gagal menghapus produk dari cart.');
-  }
-
-  // POST: Checkout item yang dipilih.
-  Future<dynamic> checkout({
-    required String token,
-    required List<int> cartItemIds,
-  }) async {
-    final response = await _client.post(
-      ApiConfig.resolveEndpoint('/api/v1/cart/checkout/'),
-      headers: _headers(token),
-      body: jsonEncode({
-        'cart_item_ids': cartItemIds,
-      }),
-    );
-
-    _ensureSuccess(response, 'Checkout gagal.');
-
-    if (response.body.isEmpty) return null;
-
-    return jsonDecode(response.body);
-  }
-
-  void _ensureSuccess(http.Response response, String message) {
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      var detail = response.body;
-
-      try {
-        final decoded = jsonDecode(response.body);
-
-        if (decoded is Map) {
-          detail = decoded['error']?.toString() ??
-              decoded['detail']?.toString() ??
-              decoded['message']?.toString() ??
-              response.body;
-        }
-      } catch (_) {
-        // Pertahankan response body jika bukan JSON.
+  Future<http.Response> _send(String method, Uri uri, {Map<String, dynamic>? body}) async {
+    final headers = await _headers(hasBody: body != null);
+    try {
+      final request = http.Request(method, uri)
+        ..followRedirects = false
+        ..headers.addAll(headers);
+      if (body != null) {
+        request.body = jsonEncode(body);
       }
-
-      throw Exception(
-        '$message ${response.statusCode}: $detail',
-      );
+      final streamed = await _client.send(request).timeout(timeout);
+      return await http.Response.fromStream(streamed);
+    } on TimeoutException {
+      throw const TransactionApiException('Koneksi terlalu lama. Silakan coba lagi.');
+    } on http.ClientException {
+      throw const TransactionApiException('Tidak dapat terhubung ke server. Periksa koneksi internet kamu.');
     }
   }
 
-  Future<CartItem> updateItem({
-    required String token,
-    required int cartId,
-    int? quantity,
-    bool? selected,
-  }) async {
+  Future<List<CartItem>> fetchCart() async {
+    final response = await _send('GET', endpoint);
+    _ensureSuccess(response, 'Gagal memuat keranjang.');
+
+    try {
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is! List) {
+        throw const TransactionApiException('Format data keranjang tidak sesuai.');
+      }
+      return decoded.map((item) => CartItem.fromJson(Map<String, dynamic>.from(item as Map))).toList();
+    } on TransactionApiException {
+      rethrow;
+    } on FormatException {
+      throw const TransactionApiException('Server tidak mengirimkan data keranjang yang valid.');
+    } on TypeError {
+      throw const TransactionApiException('Format data keranjang tidak sesuai.');
+    }
+  }
+
+  Future<CartItem> addToCart({required int listingId, int quantity = 1}) async {
+    final response = await _send('POST', endpoint.resolve('add/$listingId/'), body: {'quantity': quantity});
+    _ensureSuccess(response, 'Gagal menambahkan produk ke keranjang.');
+    return _decodeCartItem(response);
+  }
+
+  Future<void> removeItem({required int cartId}) async {
+    final response = await _send('DELETE', endpoint.resolve('$cartId/'));
+    _ensureSuccess(response, 'Gagal menghapus produk dari keranjang.');
+  }
+
+  Future<dynamic> checkout({required List<int> cartItemIds}) async {
+    final response = await _send('POST', endpoint.resolve('checkout/'), body: {'cart_item_ids': cartItemIds});
+    _ensureSuccess(response, 'Checkout gagal. Silakan coba lagi.');
+
+    if (response.bodyBytes.isEmpty) return null;
+    try {
+      return jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<CartItem> updateItem({required int cartId, int? quantity, bool? selected}) async {
     if (quantity == null && selected == null) {
-      throw ArgumentError(
-        'Minimal quantity atau selected harus diisi.',
+      throw ArgumentError('Minimal jumlah atau status pilih harus diisi.');
+    }
+    if (quantity != null && quantity < 1) {
+      throw ArgumentError('Jumlah minimal 1.');
+    }
+
+    final body = <String, dynamic>{'quantity': ?quantity, 'selected': ?selected};
+
+    final response = await _send('PATCH', endpoint.resolve('update/$cartId/'), body: body);
+    _ensureSuccess(response, 'Gagal memperbarui keranjang.');
+    return _decodeCartItem(response);
+  }
+
+  CartItem _decodeCartItem(http.Response response) {
+    try {
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is! Map) {
+        throw const TransactionApiException('Format data keranjang tidak sesuai.');
+      }
+      return CartItem.fromJson(Map<String, dynamic>.from(decoded));
+    } on TransactionApiException {
+      rethrow;
+    } on FormatException {
+      throw const TransactionApiException('Server tidak mengirimkan data keranjang yang valid.');
+    } on TypeError {
+      throw const TransactionApiException('Format data keranjang tidak sesuai.');
+    }
+  }
+
+  void _ensureSuccess(http.Response response, String fallback) {
+    if (response.statusCode == 302 || response.statusCode == 401 || response.statusCode == 403) {
+      throw TransactionApiException(
+        'Silakan masuk terlebih dahulu untuk mengakses keranjang.',
+        statusCode: response.statusCode == 302 ? 401 : response.statusCode,
       );
     }
 
-    if (quantity != null && quantity < 1) {
-      throw ArgumentError('Quantity minimal 1.');
+    if (response.statusCode >= 200 && response.statusCode < 300) return;
+
+    try {
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      if (decoded is Map<String, dynamic>) {
+        final detail = decoded['error']?.toString() ?? decoded['detail']?.toString() ?? decoded['message']?.toString();
+        if (detail != null && detail.trim().isNotEmpty) {
+          throw TransactionApiException(detail.trim(), statusCode: response.statusCode);
+        }
+      }
+    } on FormatException {
+      // Abaikan body HTML agar tidak tampil mentah ke pengguna.
     }
 
-    final body = <String, dynamic>{};
-
-    if (quantity != null) {
-      body['quantity'] = quantity;
-    }
-
-    if (selected != null) {
-      body['selected'] = selected;
-    }
-
-    final response = await _client.patch(
-      ApiConfig.resolveEndpoint('/api/v1/cart/update/$cartId/'),
-      headers: _headers(token),
-      body: jsonEncode(body),
-    );
-
-    _ensureSuccess(response, 'Gagal memperbarui cart.');
-
-    return CartItem.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    throw TransactionApiException(fallback, statusCode: response.statusCode);
   }
 
   void close() {

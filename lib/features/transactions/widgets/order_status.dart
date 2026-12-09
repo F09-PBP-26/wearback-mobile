@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
-
 import 'package:wearback_mobile/features/transactions/models/order.dart';
 import 'package:wearback_mobile/features/transactions/models/wb_colors.dart';
 
 class OrderStatusBadge extends StatelessWidget {
   const OrderStatusBadge({super.key, required this.status});
+
   final OrderStatus status;
 
   @override
   Widget build(BuildContext context) {
     final (Color bg, String label, Widget? lead, Color fg) = switch (status) {
-      OrderStatus.ongoing => (WBColors.ongoingBg, 'Ongoing', _dot(WBColors.primary), WBColors.primary),
-      OrderStatus.paid => (WBColors.paidBg, 'Awaiting seller', _dot(WBColors.brown), WBColors.primary),
-      OrderStatus.delivered => (WBColors.completedBg, 'Delivered', _check(), WBColors.primary),
-      OrderStatus.completed => (WBColors.completedBg, 'Completed', _check(), WBColors.primary),
-      OrderStatus.cancelled => (WBColors.cancelledBg, 'Cancelled', null, WBColors.red),
+      OrderStatus.ongoing => (WBColors.ongoingBg, 'Berlangsung', _dot(WBColors.primary), WBColors.primary),
+      OrderStatus.paid => (WBColors.paidBg, 'Menunggu penjual', _dot(WBColors.brown), WBColors.primary),
+      OrderStatus.delivered => (WBColors.completedBg, 'Dikirim', _check(), WBColors.primary),
+      OrderStatus.completed => (WBColors.completedBg, 'Selesai', _check(), WBColors.primary),
+      OrderStatus.cancelled => (WBColors.cancelledBg, 'Dibatalkan', null, WBColors.red),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

@@ -18,6 +18,8 @@ import 'package:wearback_mobile/features/listings/services/listing_service.dart'
 import 'package:wearback_mobile/features/reviews/screens/review_list_screen.dart';
 import 'package:wearback_mobile/features/reviews/services/review_service.dart';
 import 'package:wearback_mobile/features/transactions/screens/transaction_history_screen.dart';
+import 'package:wearback_mobile/features/transactions/services/api_client_carts.dart';
+import 'package:wearback_mobile/features/transactions/services/api_client_transactions.dart';
 
 class _BottomNavPalette {
   static const Color surface = Colors.white;
@@ -58,6 +60,8 @@ class _ModuleShellState extends State<ModuleShell> {
   late final ListingApiClient _catalogClient;
   late final bool _ownsCatalogClient;
   late final AuctionApiClient _auctionClient;
+  late final TransactionService _transactionService;
+  late final CartApiClient _cartClient;
 
   @override
   void initState() {
@@ -70,6 +74,11 @@ class _ModuleShellState extends State<ModuleShell> {
         widget.catalogClient ??
         ListingApiClient(listEndpoint: ApiConfig.listingsEndpoint, headersProvider: _session.sessionHeaders);
     _auctionClient = AuctionApiClient(endpoint: ApiConfig.auctionsEndpoint, headersProvider: _session.sessionHeaders);
+    _transactionService = TransactionService(
+      endpoint: ApiConfig.transactionsHistoryEndpoint,
+      headersProvider: _session.sessionHeaders,
+    );
+    _cartClient = CartApiClient(endpoint: ApiConfig.cartEndpoint, headersProvider: _session.sessionHeaders);
     unawaited(_session.restore());
   }
 
@@ -78,6 +87,8 @@ class _ModuleShellState extends State<ModuleShell> {
     _session.removeListener(_onSessionChanged);
     if (_ownsCatalogClient) _catalogClient.close();
     _auctionClient.close();
+    _transactionService.close();
+    _cartClient.close();
     if (_ownsSession) _session.dispose();
     super.dispose();
   }
@@ -167,7 +178,14 @@ class _ModuleShellState extends State<ModuleShell> {
       onAuthenticate: _openLogin,
       onAuthenticationExpired: _expireSession,
     ),
-    _NavTab.orders => const TransactionHistoryScreen(),
+    _NavTab.orders => TransactionHistoryScreen(
+      service: _transactionService,
+      cartClient: _cartClient,
+      authenticated: _session.user != null,
+      onAuthenticate: _openLogin,
+      onOpenDropoff: _openDropoff,
+      onOpenReviews: _openReviews,
+    ),
     _NavTab.account => AccountScreen(
       session: _session,
       onEditProfile: _openProfileEdit,
@@ -181,7 +199,11 @@ class _ModuleShellState extends State<ModuleShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: _selectedTab == _NavTab.catalog || _selectedTab == _NavTab.auction || _selectedTab == _NavTab.account
+      appBar:
+          _selectedTab == _NavTab.catalog ||
+              _selectedTab == _NavTab.auction ||
+              _selectedTab == _NavTab.orders ||
+              _selectedTab == _NavTab.account
           ? null
           : AppBar(title: Text(_selectedTab.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
       body: SafeArea(bottom: false, child: _screenFor(_selectedTab)),

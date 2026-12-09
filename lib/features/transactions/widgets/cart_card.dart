@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
-
-import '../models/cart.dart';
-import '../models/format.dart'; // formatRupiah
-import '../models/wb_colors.dart';
-import 'cart_quantity.dart';
-import 'cart_select.dart';
+import 'package:wearback_mobile/features/transactions/models/cart.dart';
+import 'package:wearback_mobile/features/transactions/models/format.dart';
+import 'package:wearback_mobile/features/transactions/models/wb_colors.dart';
+import 'package:wearback_mobile/features/transactions/widgets/cart_quantity.dart';
+import 'package:wearback_mobile/features/transactions/widgets/cart_select.dart';
 
 final BoxDecoration wbCardDecoration = BoxDecoration(
   color: Colors.white,
   borderRadius: BorderRadius.circular(18),
   border: Border.all(color: WBColors.border, width: 0.8),
-  boxShadow: const [
-    BoxShadow(color: Color(0x0F000000), blurRadius: 8, offset: Offset(0, 2)),
-  ],
+  boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 8, offset: Offset(0, 2))],
 );
 
 class CartItemCard extends StatelessWidget {
@@ -34,10 +31,7 @@ class CartItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = item.imageUrl;
-    const placeholder = Icon(
-      Icons.image_not_supported_outlined,
-      color: WBColors.muted,
-    );
+    const placeholder = Icon(Icons.image_not_supported_outlined, color: WBColors.muted);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
@@ -73,10 +67,12 @@ class CartItemCard extends StatelessWidget {
           ),
           const SizedBox(width: 14),
           Expanded(
-            child: SizedBox(
-              height: 102,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 102),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,11 +82,7 @@ class CartItemCard extends StatelessWidget {
                           item.name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: WBColors.primary,
-                          ),
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: WBColors.primary),
                         ),
                       ),
                       InkWell(
@@ -98,39 +90,31 @@ class CartItemCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                         child: const Padding(
                           padding: EdgeInsets.all(2),
-                          child: Icon(Icons.delete_outline,
-                              size: 22, color: WBColors.muted),
+                          child: Icon(Icons.delete_outline, size: 22, color: WBColors.muted),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '${item.sizeLabel} · ${item.conditionLabel} · '
-                    '${formatRupiah(item.price)} each',
+                    '${item.sizeLabel} · ${item.conditionLabel} · ${formatRupiah(item.price)} / item',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 14, height: 1.3, color: WBColors.muted),
+                    style: const TextStyle(fontSize: 14, height: 1.3, color: WBColors.muted),
                   ),
-                  const Spacer(),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
                       Expanded(
                         child: Text(
                           formatRupiah(item.total),
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: WBColors.primary,
-                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: WBColors.primary),
                         ),
                       ),
-                      CartQtyStepper(
-                        value: item.quantity,
-                        onIncrease: onIncrease,
-                        onDecrease: onDecrease,
-                      ),
+                      const SizedBox(width: 8),
+                      CartQtyStepper(value: item.quantity, onIncrease: onIncrease, onDecrease: onDecrease),
                     ],
                   ),
                 ],

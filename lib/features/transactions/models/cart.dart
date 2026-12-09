@@ -1,15 +1,13 @@
-
-import 'package:json_annotation/json_annotation.dart';
-
-part 'cart.g.dart';
-
-int _priceFromJson(Object? value) {
-  if (value is num) return value.toInt();
-  if (value is String) return double.parse(value).toInt();
-  throw FormatException('Invalid listing price: $value');
+int _parsePrice(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.round();
+  if (value is String) {
+    final parsed = double.tryParse(value.trim());
+    if (parsed != null) return parsed.round();
+  }
+  throw FormatException('Harga produk tidak valid: $value');
 }
 
-@JsonSerializable(fieldRename: FieldRename.snake)
 class CartItem {
   const CartItem({
     required this.id,
@@ -24,31 +22,43 @@ class CartItem {
     this.condition,
   });
 
-  factory CartItem.fromJson(Map<String, dynamic> json) =>
-      _$CartItemFromJson(json);
+  factory CartItem.fromJson(Map<String, dynamic> json) {
+    return CartItem(
+      id: (json['id'] as num).toInt(),
+      listingId: (json['listing_id'] as num).toInt(),
+      listingName: json['listing_name'] as String,
+      listingPrice: _parsePrice(json['listing_price']),
+      listingImage: json['listing_image'] as String?,
+      listingStock: (json['listing_stock'] as num).toInt(),
+      quantity: (json['quantity'] as num).toInt(),
+      selected: json['selected'] as bool? ?? false,
+      size: json['size'] as String?,
+      condition: json['condition'] as String?,
+    );
+  }
 
-  Map<String, dynamic> toJson() => _$CartItemToJson(this);
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'id': id,
+    'listing_id': listingId,
+    'listing_name': listingName,
+    'listing_price': listingPrice,
+    'listing_image': listingImage,
+    'listing_stock': listingStock,
+    'quantity': quantity,
+    'selected': selected,
+  };
 
   final int id;
   final int listingId;
   final String listingName;
-
-  @JsonKey(fromJson: _priceFromJson)
   final int listingPrice;
-
   final String? listingImage;
   final int listingStock;
   final int quantity;
   final bool selected;
-
-  // Tidak dikirim oleh CartItemSerializer saat ini.
-  @JsonKey(includeFromJson: false, includeToJson: false)
   final String? size;
-
-  @JsonKey(includeFromJson: false, includeToJson: false)
   final String? condition;
 
-  // Shortcut agar CartScreen dan widget lama tetap kompatibel.
   String get name => listingName;
   String? get imageUrl => listingImage;
   int get price => listingPrice;
@@ -56,21 +66,15 @@ class CartItem {
 
   int get total => price * quantity;
 
-  String get sizeLabel =>
-      (size == null || size!.isEmpty) ? 'Not specified' : size!;
+  String get sizeLabel => (size == null || size!.trim().isEmpty) ? 'Tidak disebutkan' : size!.trim();
 
   String get conditionLabel =>
-      (condition == null || condition!.isEmpty)
-          ? 'Not specified'
-          : condition!;
+      (condition == null || condition!.trim().isEmpty) ? 'Tidak disebutkan' : condition!.trim();
 
   bool get canIncrease => stock > 0 && quantity < stock;
   bool get canDecrease => quantity > 1;
 
-  CartItem copyWith({
-    int? quantity,
-    bool? selected,
-  }) {
+  CartItem copyWith({int? quantity, bool? selected}) {
     return CartItem(
       id: id,
       listingId: listingId,
