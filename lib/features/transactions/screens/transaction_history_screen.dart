@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wearback_mobile/features/transactions/models/format.dart';
 import 'package:wearback_mobile/features/transactions/models/order.dart';
 import 'package:wearback_mobile/features/transactions/models/wb_colors.dart';
 import 'package:wearback_mobile/features/transactions/screens/cart_screen.dart';
@@ -8,6 +9,7 @@ import 'package:wearback_mobile/features/transactions/widgets/filter.dart';
 import 'package:wearback_mobile/features/transactions/widgets/order_card.dart';
 import 'package:wearback_mobile/features/transactions/widgets/order_empty.dart';
 import 'package:wearback_mobile/features/transactions/widgets/order_header.dart';
+import 'package:wearback_mobile/features/transactions/widgets/order_status.dart';
 
 class TransactionHistoryScreen extends StatefulWidget {
   const TransactionHistoryScreen({
@@ -16,7 +18,9 @@ class TransactionHistoryScreen extends StatefulWidget {
     this.service,
     this.cartClient,
     this.authenticated = true,
+    this.refreshVersion = 0,
     this.onAuthenticate,
+    this.onAuthenticationExpired,
     this.onOpenCart,
     this.onOrderAction,
     this.onOpenDropoff,
@@ -27,7 +31,9 @@ class TransactionHistoryScreen extends StatefulWidget {
   final TransactionService? service;
   final CartApiClient? cartClient;
   final bool authenticated;
+  final int refreshVersion;
   final Future<bool> Function()? onAuthenticate;
+  final Future<void> Function()? onAuthenticationExpired;
   final VoidCallback? onOpenCart;
   final ValueChanged<Order>? onOrderAction;
   final VoidCallback? onOpenDropoff;
@@ -38,7 +44,7 @@ class TransactionHistoryScreen extends StatefulWidget {
 }
 
 class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
-  static const _filters = ['Semua', 'Berlangsung', 'Dikirim', 'Selesai', 'Dibatalkan'];
+  static const _filters = ['Semua', 'Berlangsung', 'Menunggu penjual', 'Dikirim', 'Selesai', 'Dibatalkan'];
 
   late final TransactionService _transactionService;
   late final bool _ownsService;
@@ -59,7 +65,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
   @override
   void didUpdateWidget(covariant TransactionHistoryScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.authenticated != widget.authenticated || oldWidget.orders != widget.orders) {
+    if (oldWidget.authenticated != widget.authenticated ||
+        oldWidget.orders != widget.orders ||
+        oldWidget.refreshVersion != widget.refreshVersion) {
       _ordersFuture = _loadOrders();
     }
   }
@@ -71,14 +79,22 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
     if (!widget.authenticated) {
       return const [];
     }
-    return _transactionService.getTransactionHistory();
+    try {
+      return await _transactionService.getTransactionHistory();
+    } on TransactionApiException catch (error) {
+      if (error.isAuthError) {
+        await widget.onAuthenticationExpired?.call();
+      }
+      rethrow;
+    }
   }
 
   bool _matchesFilter(Order order) => switch (_filterIndex) {
     1 => order.status == OrderStatus.ongoing,
-    2 => order.status == OrderStatus.paid || order.status == OrderStatus.delivered,
-    3 => order.status == OrderStatus.completed,
-    4 => order.status == OrderStatus.cancelled,
+    2 => order.status == OrderStatus.paid,
+    3 => order.status == OrderStatus.delivered,
+    4 => order.status == OrderStatus.completed,
+    5 => order.status == OrderStatus.cancelled,
     _ => true,
   };
 
@@ -104,14 +120,89 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
 
     switch (order.status) {
       case OrderStatus.ongoing:
+        if (order.dropoffLocation == null || order.dropoffLocation!.trim().isEmpty) {
+          widget.onOpenDropoff?.call();
+        } else {
+          _showOrderDetailSheet(order);
+        }
       case OrderStatus.paid:
-        widget.onOpenDropoff?.call();
       case OrderStatus.delivered:
+        _showOrderDetailSheet(order);
       case OrderStatus.completed:
         widget.onOpenReviews?.call();
       case OrderStatus.cancelled:
         break;
     }
+  }
+
+  void _showOrderDetailSheet(Order order) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Pesanan #${order.displayNumber}',
+                      style: const TextStyle(color: WBColors.primary, fontWeight: FontWeight.w700, fontSize: 18),
+                    ),
+                  ),
+                  OrderStatusBadge(status: order.status),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(formatDateLong(order.createdAt), style: const TextStyle(color: WBColors.muted, fontSize: 13)),
+              const Divider(height: 24, color: WBColors.border),
+              Text(
+                order.displayTitle,
+                style: const TextStyle(color: WBColors.primary, fontWeight: FontWeight.w700, fontSize: 16),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                [
+                  '${order.itemCount} item',
+                  if (order.sellerName != null && order.sellerName!.isNotEmpty) 'Penjual: ${order.sellerName}',
+                ].join(' · '),
+                style: const TextStyle(color: WBColors.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Total: ${formatRupiah(order.price)}',
+                style: const TextStyle(color: WBColors.primary, fontWeight: FontWeight.w700, fontSize: 16),
+              ),
+              if (order.dropoffLocation != null && order.dropoffLocation!.trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'Lokasi drop-off: ${order.dropoffLocation}',
+                  style: const TextStyle(color: WBColors.primary, fontSize: 13),
+                ),
+              ],
+              if (order.statusMessage != null && order.statusMessage!.trim().isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(order.statusMessage!, style: const TextStyle(color: WBColors.muted, fontSize: 13)),
+              ],
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(sheetContext),
+                  style: FilledButton.styleFrom(backgroundColor: WBColors.primary),
+                  child: const Text('Tutup'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _retryLoad() {
@@ -129,12 +220,20 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
 
   Future<void> _openCart() async {
     if (!widget.authenticated && widget.orders == null) {
-      await _openLogin();
-      return;
+      final loggedIn = await widget.onAuthenticate?.call();
+      if (loggedIn != true || !mounted) return;
+      _retryLoad();
     }
+    if (!mounted) return;
     final checkedOut = await Navigator.push<bool>(
       context,
-      MaterialPageRoute<bool>(builder: (_) => CartScreen(apiClient: widget.cartClient)),
+      MaterialPageRoute<bool>(
+        builder: (_) => CartScreen(
+          apiClient: widget.cartClient,
+          onAuthenticate: widget.onAuthenticate,
+          onAuthenticationExpired: widget.onAuthenticationExpired,
+        ),
+      ),
     );
     if (checkedOut == true && mounted) _retryLoad();
   }
@@ -201,6 +300,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
 
         if (snapshot.hasError) {
           final error = snapshot.error;
+          final isAuthError = error is TransactionApiException && error.isAuthError;
           final message = error is TransactionApiException
               ? error.message
               : 'Gagal memuat riwayat transaksi. Silakan coba lagi.';
@@ -212,11 +312,20 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                 children: [
                   Text(message, textAlign: TextAlign.center),
                   const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: _retryLoad,
-                    style: FilledButton.styleFrom(backgroundColor: WBColors.primary),
-                    child: const Text('Coba Lagi'),
-                  ),
+                  if (isAuthError && widget.onAuthenticate != null) ...[
+                    FilledButton(
+                      onPressed: _openLogin,
+                      style: FilledButton.styleFrom(backgroundColor: WBColors.primary),
+                      child: const Text('Masuk'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton(onPressed: _retryLoad, child: const Text('Coba Lagi')),
+                  ] else
+                    FilledButton(
+                      onPressed: _retryLoad,
+                      style: FilledButton.styleFrom(backgroundColor: WBColors.primary),
+                      child: const Text('Coba Lagi'),
+                    ),
                 ],
               ),
             ),

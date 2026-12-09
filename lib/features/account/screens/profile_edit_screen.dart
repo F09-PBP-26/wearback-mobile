@@ -22,11 +22,11 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   @override
   void initState() {
     super.initState();
-    final user = widget.session.user!;
-    _firstName = TextEditingController(text: user.firstName);
-    _lastName = TextEditingController(text: user.lastName);
-    _email = TextEditingController(text: user.email);
-    _location = TextEditingController(text: user.location);
+    final user = widget.session.user;
+    _firstName = TextEditingController(text: user?.firstName ?? '');
+    _lastName = TextEditingController(text: user?.lastName ?? '');
+    _email = TextEditingController(text: user?.email ?? '');
+    _location = TextEditingController(text: user?.location ?? '');
   }
 
   @override
@@ -60,42 +60,47 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Edit profil')),
       body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              if (_error != null) ...[
-                MaterialBanner(
-                  content: Text(_error!),
-                  backgroundColor: Theme.of(context).colorScheme.errorContainer,
-                  actions: [
-                    TextButton(
-                      onPressed: widget.session.user == null
-                          ? () => Navigator.pop(context)
-                          : () => setState(() => _error = null),
-                      child: Text(widget.session.user == null ? 'Kembali ke akun' : 'Tutup'),
+        child: ListenableBuilder(
+          listenable: widget.session,
+          builder: (context, _) {
+            final signedIn = widget.session.user != null;
+            return Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  if (!signedIn) ...[
+                    MaterialBanner(
+                      content: Text(_error ?? 'Sesi login tidak valid atau telah berakhir. Silakan masuk kembali.'),
+                      backgroundColor: Theme.of(context).colorScheme.errorContainer,
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Kembali ke akun')),
+                      ],
                     ),
+                    const SizedBox(height: 12),
+                  ] else if (_error != null) ...[
+                    MaterialBanner(
+                      content: Text(_error!),
+                      backgroundColor: Theme.of(context).colorScheme.errorContainer,
+                      actions: [TextButton(onPressed: () => setState(() => _error = null), child: const Text('Tutup'))],
+                    ),
+                    const SizedBox(height: 12),
                   ],
-                ),
-                const SizedBox(height: 12),
-              ],
-              _field(_firstName, 'Nama depan', required: true),
-              _field(_lastName, 'Nama belakang', required: true),
-              _field(_email, 'Email', required: true, keyboardType: TextInputType.emailAddress),
-              _field(_location, 'Lokasi', maxLength: 255),
-              const SizedBox(height: 8),
-              ListenableBuilder(
-                listenable: widget.session,
-                builder: (context, _) => FilledButton(
-                  onPressed: widget.session.isBusy ? null : _save,
-                  child: widget.session.isBusy
-                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Simpan perubahan'),
-                ),
+                  _field(_firstName, 'Nama depan', required: true),
+                  _field(_lastName, 'Nama belakang', required: true),
+                  _field(_email, 'Email', required: true, keyboardType: TextInputType.emailAddress),
+                  _field(_location, 'Lokasi', maxLength: 255),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: !signedIn || widget.session.isBusy ? null : _save,
+                    child: widget.session.isBusy
+                        ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Text('Simpan perubahan'),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:wearback_mobile/features/auctions/screens/auction_detail_screen.dart';
 import 'package:wearback_mobile/features/auctions/services/auction_service.dart';
 
 const endpoint = 'https://wearback.example/api/auctions/';
@@ -177,5 +178,63 @@ void main() {
       client: MockClient((_) async => http.Response('<html>Login</html>', 200)),
     );
     await expectLater(htmlClient.fetchAuction(7), throwsA(isA<AuctionApiException>()));
+  });
+
+  test('sends Referer on mutating requests and distinguishes business 403 from auth 403', () async {
+    String? seenReferer;
+    final refererClient = AuctionApiClient(
+      endpoint: Uri.parse(endpoint),
+      client: MockClient((request) async {
+        seenReferer = request.headers['Referer'];
+        return http.Response(jsonEncode(actionJson(pending: true)), 201);
+      }),
+    );
+    addTearDown(refererClient.close);
+    await refererClient.submitBid(7, '10000');
+    expect(seenReferer, '${endpoint}7/bid/');
+
+    final business403 = AuctionApiClient(
+      endpoint: Uri.parse(endpoint),
+      client: MockClient((_) async => http.Response('{"message":"Penjual tidak dapat menawar barang sendiri."}', 403)),
+    );
+    addTearDown(business403.close);
+    await expectLater(
+      business403.submitBid(7, '10000'),
+      throwsA(
+        isA<AuctionApiException>()
+            .having((e) => e.statusCode, 'statusCode', 403)
+            .having((e) => e.isAuthError, 'isAuthError', isFalse)
+            .having((e) => e.message, 'message', 'Penjual tidak dapat menawar barang sendiri.'),
+      ),
+    );
+  });
+
+  test('stops pagination if server repeats pages without progress', () async {
+    final stalledClient = AuctionApiClient(
+      endpoint: Uri.parse(endpoint),
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'count': 1,
+            'next': '${endpoint}my-bids/?page=2',
+            'results': [bidJson(id: 11)],
+          }),
+          200,
+        ),
+      ),
+    );
+    addTearDown(stalledClient.close);
+
+    await expectLater(stalledClient.fetchMyBidRecords(), throwsA(isA<AuctionApiException>()));
+  });
+
+  test('parseAuctionBidAmount handles Indonesian thousands separators and decimals', () {
+    expect(parseAuctionBidAmount('150.000'), '150000');
+    expect(parseAuctionBidAmount('1.500.000'), '1500000');
+    expect(parseAuctionBidAmount('150.000,50'), '150000.50');
+    expect(parseAuctionBidAmount('0.01'), '0.01');
+    expect(parseAuctionBidAmount('250000'), '250000');
+    expect(parseAuctionBidAmount('150.000.00'), isNull);
+    expect(parseAuctionBidAmount(''), isNull);
   });
 }

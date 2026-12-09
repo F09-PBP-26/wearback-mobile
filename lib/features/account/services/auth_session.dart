@@ -6,29 +6,40 @@ class AuthSessionController extends ChangeNotifier {
   final AuthApiClient api;
   AuthUser? _user;
   bool _isLoading = false;
-  bool _isBusy = false;
+  int _busyCount = 0;
+  int _authEpoch = 0;
   bool _initialized = false;
+  bool _disposed = false;
   String? _restoreError;
 
   AuthSessionController({AuthApiClient? api}) : api = api ?? AuthApiClient();
 
   AuthUser? get user => _user;
   bool get isLoading => _isLoading;
-  bool get isBusy => _isBusy;
+  bool get isBusy => _busyCount > 0;
   bool get initialized => _initialized;
   String? get restoreError => _restoreError;
 
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
   Future<void> restore() async {
     if ((_initialized && _restoreError == null) || _isLoading) return;
+    final epoch = _authEpoch;
     _isLoading = true;
     _restoreError = null;
-    notifyListeners();
+    _notify();
     try {
-      _user = await api.restoreProfile();
+      final restored = await api.restoreProfile();
+      if (epoch != _authEpoch) return;
+      _user = restored;
       _initialized = true;
     } on AuthApiException catch (error) {
-      if (error.statusCode == 401 || error.statusCode == 403) {
+      if (epoch != _authEpoch) return;
+      if (error.isAuthError) {
         await api.clearSession();
+        if (epoch != _authEpoch) return;
         _user = null;
         _initialized = true;
       } else {
@@ -36,15 +47,21 @@ class AuthSessionController extends ChangeNotifier {
       }
     } finally {
       _isLoading = false;
-      notifyListeners();
+      _notify();
     }
   }
 
   Future<void> login({required String email, required String password}) async {
     await _runBusy(() async {
-      _user = await api.login(email: email, password: password);
-      _restoreError = null;
-      _initialized = true;
+      _authEpoch++;
+      try {
+        _user = await api.login(email: email, password: password);
+        _restoreError = null;
+        _initialized = true;
+      } catch (_) {
+        _user = null;
+        rethrow;
+      }
     });
   }
 
@@ -56,6 +73,7 @@ class AuthSessionController extends ChangeNotifier {
     required String location,
   }) async {
     await _runBusy(() async {
+      _authEpoch++;
       await api.register(
         email: email,
         password: password,
@@ -68,7 +86,11 @@ class AuthSessionController extends ChangeNotifier {
         _restoreError = null;
         _initialized = true;
       } on AuthApiException {
+        _user = null;
         throw const AuthApiException('Akun berhasil dibuat, tetapi belum dapat masuk. Silakan masuk kembali.');
+      } catch (_) {
+        _user = null;
+        rethrow;
       }
     });
   }
@@ -83,7 +105,7 @@ class AuthSessionController extends ChangeNotifier {
       try {
         _user = await api.updateProfile(email: email, firstName: firstName, lastName: lastName, location: location);
       } on AuthApiException catch (error) {
-        if (error.statusCode == 401 || error.statusCode == 403) {
+        if (error.isAuthError) {
           await expireSession();
           throw const AuthApiException('Sesi login tidak valid atau telah berakhir. Silakan masuk kembali.');
         }
@@ -93,15 +115,17 @@ class AuthSessionController extends ChangeNotifier {
   }
 
   Future<void> expireSession() async {
+    _authEpoch++;
     await api.clearSession();
     _user = null;
     _restoreError = null;
     _initialized = true;
-    notifyListeners();
+    _notify();
   }
 
   Future<void> logout() async {
     await _runBusy(() async {
+      _authEpoch++;
       try {
         await api.logout();
       } finally {
@@ -114,18 +138,19 @@ class AuthSessionController extends ChangeNotifier {
   Future<Map<String, String>> sessionHeaders() => api.sessionHeaders();
 
   Future<void> _runBusy(Future<void> Function() action) async {
-    _isBusy = true;
-    notifyListeners();
+    _busyCount++;
+    _notify();
     try {
       await action();
     } finally {
-      _isBusy = false;
-      notifyListeners();
+      _busyCount--;
+      _notify();
     }
   }
 
   @override
   void dispose() {
+    _disposed = true;
     api.close();
     super.dispose();
   }

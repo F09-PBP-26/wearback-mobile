@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wearback_mobile/core/config/image_url.dart';
 import 'package:wearback_mobile/features/transactions/models/cart.dart';
 import 'package:wearback_mobile/features/transactions/models/format.dart';
 import 'package:wearback_mobile/features/transactions/models/wb_colors.dart';
@@ -23,14 +24,14 @@ class CartItemCard extends StatelessWidget {
   });
 
   final CartItem item;
-  final VoidCallback onToggle;
-  final VoidCallback onRemove;
+  final VoidCallback? onToggle;
+  final VoidCallback? onRemove;
   final VoidCallback? onIncrease;
   final VoidCallback? onDecrease;
 
   @override
   Widget build(BuildContext context) {
-    final url = item.imageUrl;
+    final url = normalizeImageUrl(item.imageUrl ?? '');
     const placeholder = Icon(Icons.image_not_supported_outlined, color: WBColors.muted);
 
     return Container(
@@ -54,7 +55,7 @@ class CartItemCard extends StatelessWidget {
               height: 102,
               color: WBColors.thumbBg,
               alignment: Alignment.center,
-              child: (url == null || url.isEmpty)
+              child: url.isEmpty
                   ? placeholder
                   : Image.network(
                       url,

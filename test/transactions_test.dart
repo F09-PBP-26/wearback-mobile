@@ -289,4 +289,174 @@ void main() {
       expect(find.text('Keranjang kamu masih kosong'), findsOneWidget);
     });
   });
+
+  group('Regression fixes', () {
+    test('Order.fromJson handles empty payment_deadline and canceled spelling, and toJson keeps fields', () {
+      final order = Order.fromJson({
+        'id': 15,
+        'order_number': 'WB-015',
+        'created_at': '2026-05-14T10:00:00Z',
+        'status': 'canceled',
+        'item_name': 'Kemeja',
+        'item_count': 1,
+        'price': 50000,
+        'payment_deadline': '',
+        'dropoff_location': 'JNE Depok',
+      });
+      expect(order.status, OrderStatus.cancelled);
+      expect(order.paymentDeadline, isNull);
+      expect(order.toJson()['dropoff_location'], 'JNE Depok');
+
+      const cartItem = CartItem(
+        id: 1,
+        listingId: 2,
+        listingName: 'Topi',
+        listingPrice: 25000,
+        listingStock: 3,
+        quantity: 1,
+        size: 'All Size',
+        condition: 'good',
+      );
+      final cartJson = cartItem.toJson();
+      expect(cartJson['size'], 'All Size');
+      expect(cartJson['condition'], 'good');
+    });
+
+    test('CartApiClient.checkout rejects HTTP 200 HTML and preserves business 403 error message', () async {
+      final htmlClient = CartApiClient(
+        endpoint: Uri.parse('https://example.test/api/v1/cart/'),
+        client: MockClient((_) async => http.Response('<html>Login</html>', 200)),
+      );
+      addTearDown(htmlClient.close);
+      await expectLater(
+        htmlClient.checkout(cartItemIds: [1]),
+        throwsA(isA<TransactionApiException>().having((e) => e.isAuthError, 'isAuthError', isFalse)),
+      );
+
+      final forbiddenClient = CartApiClient(
+        endpoint: Uri.parse('https://example.test/api/v1/cart/'),
+        client: MockClient((_) async => http.Response('{"detail":"Tidak bisa membeli barang sendiri."}', 403)),
+      );
+      addTearDown(forbiddenClient.close);
+      await expectLater(
+        forbiddenClient.addToCart(listingId: 5),
+        throwsA(
+          isA<TransactionApiException>()
+              .having((e) => e.statusCode, 'statusCode', 403)
+              .having((e) => e.isAuthError, 'isAuthError', isFalse)
+              .having((e) => e.message, 'message', 'Tidak bisa membeli barang sendiri.'),
+        ),
+      );
+    });
+
+    test('TransactionService preserves business 403 message and marks 401/302/CSRF 403 as auth error', () async {
+      final businessForbidden = TransactionService(
+        endpoint: Uri.parse('https://example.test/api/v1/transactions/history/'),
+        client: MockClient((_) async => http.Response('{"detail":"Akun dibatasi sementara."}', 403)),
+      );
+      addTearDown(businessForbidden.close);
+      await expectLater(
+        businessForbidden.getTransactionHistory(),
+        throwsA(
+          isA<TransactionApiException>()
+              .having((e) => e.isAuthError, 'isAuthError', isFalse)
+              .having((e) => e.message, 'message', 'Akun dibatasi sementara.'),
+        ),
+      );
+
+      final csrfForbidden = TransactionService(
+        endpoint: Uri.parse('https://example.test/api/v1/transactions/history/'),
+        client: MockClient((_) async => http.Response('{"detail":"CSRF verification failed."}', 403)),
+      );
+      addTearDown(csrfForbidden.close);
+      await expectLater(
+        csrfForbidden.getTransactionHistory(),
+        throwsA(isA<TransactionApiException>().having((e) => e.isAuthError, 'isAuthError', isTrue)),
+      );
+    });
+
+    test('CartController clears stale items on auth error/clear(), ignores missing id, and reloads on partial toggleSelectAll', () async {
+      var patchCount = 0;
+      var failFirstLoad = false;
+      final api = CartApiClient(
+        endpoint: Uri.parse('https://example.test/api/v1/cart/'),
+        client: MockClient((request) async {
+          if (request.method == 'GET') {
+            if (failFirstLoad) {
+              return http.Response('{"detail":"Authentication credentials were not provided."}', 401);
+            }
+            return http.Response(
+              jsonEncode([
+                {
+                  'id': 1,
+                  'listing_id': 10,
+                  'listing_name': 'Item A',
+                  'listing_price': '50000',
+                  'listing_stock': 5,
+                  'quantity': 1,
+                  'selected': false,
+                },
+                {
+                  'id': 2,
+                  'listing_id': 11,
+                  'listing_name': 'Item B',
+                  'listing_price': '60000',
+                  'listing_stock': 5,
+                  'quantity': 1,
+                  'selected': false,
+                },
+              ]),
+              200,
+            );
+          }
+          if (request.method == 'PATCH') {
+            patchCount++;
+            if (patchCount == 2) {
+              return http.Response('{"detail":"Gagal update item 2"}', 400);
+            }
+            return http.Response(
+              jsonEncode({
+                'id': 1,
+                'listing_id': 10,
+                'listing_name': 'Item A',
+                'listing_price': '50000',
+                'listing_stock': 5,
+                'quantity': 1,
+                'selected': true,
+              }),
+              200,
+            );
+          }
+          return http.Response('{}', 200);
+        }),
+      );
+      final controller = CartController(apiClient: api);
+      addTearDown(() {
+        api.close();
+        controller.dispose();
+      });
+
+      await controller.load();
+      expect(controller.items, hasLength(2));
+
+      // Missing cartId does not throw StateError.
+      await controller.toggleSelected(999);
+      await controller.increase(999);
+      await controller.decrease(999);
+      await controller.remove(999);
+
+      // Partial failure in toggleSelectAll still triggers reload in finally.
+      await expectLater(controller.toggleSelectAll(), throwsA(isA<TransactionApiException>()));
+
+      // Auth error during load clears stale items.
+      failFirstLoad = true;
+      await controller.load();
+      expect(controller.items, isEmpty);
+      expect(controller.hasAuthError, isTrue);
+
+      controller.clear();
+      expect(controller.error, isNull);
+      expect(controller.hasAuthError, isFalse);
+    });
+  });
 }
