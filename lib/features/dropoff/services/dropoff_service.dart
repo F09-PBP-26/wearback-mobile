@@ -1,18 +1,60 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:wearback_mobile/features/dropoff/models/dropoff_place.dart';
 
+class DropoffLocationException implements Exception {
+  const DropoffLocationException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// Service untuk mengambil lokasi layanan pengiriman
 /// dari OpenStreetMap menggunakan Overpass API.
 class DropoffService {
   static const String _overpassUrl = 'https://overpass-api.de/api/interpreter';
+  static const String _nominatimUrl = 'https://nominatim.openstreetmap.org/reverse';
 
   // HTTP client dapat diganti dengan MockClient saat testing.
   final http.Client _client;
 
   DropoffService({http.Client? client}) : _client = client ?? http.Client();
+
+  void close() => _client.close();
+
+  Future<String> reverseGeocode({required double latitude, required double longitude}) async {
+    try {
+      final response = await _client
+          .get(
+            Uri.parse(
+              _nominatimUrl,
+            ).replace(queryParameters: {'format': 'jsonv2', 'lat': latitude.toString(), 'lon': longitude.toString()}),
+            headers: const {'Accept': 'application/json', 'User-Agent': 'WearBackMobile/1.0'},
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode != 200) {
+        throw const DropoffLocationException('Alamat tidak dapat dicari. Silakan masukkan alamat secara manual.');
+      }
+
+      final result = jsonDecode(response.body);
+      if (result is! Map<String, dynamic> || result['display_name'] is! String) {
+        throw const DropoffLocationException('Server peta tidak mengirimkan alamat yang valid.');
+      }
+      return (result['display_name'] as String).trim();
+    } on TimeoutException {
+      throw const DropoffLocationException('Pencarian alamat terlalu lama. Silakan masukkan alamat secara manual.');
+    } on http.ClientException {
+      throw const DropoffLocationException('Tidak dapat terhubung ke layanan peta. Periksa koneksi internet.');
+    } on FormatException {
+      throw const DropoffLocationException('Server peta tidak mengirimkan alamat yang valid.');
+    }
+  }
 
   /// Mengambil titik layanan di sekitar koordinat pengguna.
   ///
@@ -124,8 +166,14 @@ class DropoffService {
       places.sort((a, b) => a.distanceInMeters.compareTo(b.distanceInMeters));
 
       return places;
-    } catch (e) {
-      throw Exception('Terjadi kesalahan saat mencari lokasi: $e');
+    } on TimeoutException {
+      throw const DropoffLocationException('Pencarian titik layanan terlalu lama. Silakan coba lagi.');
+    } on http.ClientException {
+      throw const DropoffLocationException('Tidak dapat terhubung ke layanan peta. Periksa koneksi internet.');
+    } on FormatException {
+      throw const DropoffLocationException('Server peta tidak mengirimkan data lokasi yang valid.');
+    } on TypeError {
+      throw const DropoffLocationException('Format data lokasi dari server tidak sesuai.');
     }
   }
 }

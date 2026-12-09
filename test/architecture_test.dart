@@ -20,7 +20,7 @@ void main() {
     });
 
     test('lib/core/ contains only allowed subdirectories and no empty folders', () {
-      const allowedCoreDirs = {'config', 'navigation', 'widgets'};
+      const allowedCoreDirs = {'config', 'navigation', 'network', 'widgets'};
       final coreDir = Directory('lib/core');
       final children = coreDir.listSync();
 

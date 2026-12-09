@@ -128,15 +128,7 @@ class _ModuleShellState extends State<ModuleShell> {
   }
 
   void _openDropoff() {
-    Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('Lokasi Drop-off & Pengiriman')),
-          body: const DropoffScreen(),
-        ),
-      ),
-    );
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DropoffScreen(session: _session)));
   }
 
   void _openProfileEdit() {
