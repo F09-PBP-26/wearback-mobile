@@ -26,6 +26,8 @@ class ApiConfig {
   static Uri get cartEndpoint => resolveEndpoint('/api/v1/cart/');
   static Uri get dropoffEndpoint => resolveEndpoint('/api/v1/dropoff/');
   static Uri get transactionsHistoryEndpoint => resolveEndpoint('/api/v1/transactions/history/');
+  static Uri transactionDropoffEndpoint(int transactionId) => resolveEndpoint('/dropoff/$transactionId/');
+  static Uri transactionPayEndpoint(int transactionId) => resolveEndpoint('/transactions/$transactionId/pay/');
 
   /// Note: Django reviews endpoint currently uses `/api/reviews/` (not `/api/v1/reviews/`).
   static Uri get reviewsEndpoint => resolveEndpoint('/api/reviews/');
