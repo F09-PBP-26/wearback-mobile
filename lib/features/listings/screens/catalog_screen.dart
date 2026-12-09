@@ -29,6 +29,8 @@ class CatalogScreen extends StatefulWidget {
   final String? defaultContactEmail;
   final Future<bool> Function()? onAuthenticate;
   final Future<void> Function()? onAuthenticationExpired;
+  final VoidCallback? onOpenCart;
+  final Future<void> Function(int listingId, int quantity)? onAddToCart;
 
   const CatalogScreen({
     super.key,
@@ -39,6 +41,8 @@ class CatalogScreen extends StatefulWidget {
     this.defaultContactEmail,
     this.onAuthenticate,
     this.onAuthenticationExpired,
+    this.onOpenCart,
+    this.onAddToCart,
   });
 
   @override
@@ -154,6 +158,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
           currentUserIdProvider: widget.currentUserIdProvider,
           onAuthenticate: widget.onAuthenticate,
           onAuthenticationExpired: widget.onAuthenticationExpired,
+          onOpenCart: widget.onOpenCart,
+          onAddToCart: widget.onAddToCart,
           onChanged: () => _load(_page),
         ),
       ),

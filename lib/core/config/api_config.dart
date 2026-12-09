@@ -1,7 +1,7 @@
 class ApiConfig {
   ApiConfig._();
 
-  static const defaultBaseUrl = 'https://hudzaifah51-wearback.pws.cs.ui.ac.id';
+  static const defaultBaseUrl = 'http://127.0.0.1:8000/';
 
   static const baseUrl = String.fromEnvironment('WEARBACK_API_BASE_URL', defaultValue: defaultBaseUrl);
 

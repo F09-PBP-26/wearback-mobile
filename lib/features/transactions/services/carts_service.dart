@@ -55,8 +55,8 @@ class CartController extends ChangeNotifier {
     }
   }
 
-  Future<void> add(int listingId) async {
-    await apiClient.addToCart(listingId: listingId);
+  Future<void> add(int listingId, {int quantity = 1}) async {
+    await apiClient.addToCart(listingId: listingId, quantity: quantity);
     await load();
   }
 

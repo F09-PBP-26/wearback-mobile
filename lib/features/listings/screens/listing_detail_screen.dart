@@ -24,6 +24,8 @@ class ListingDetailScreen extends StatefulWidget {
   final int? Function()? currentUserIdProvider;
   final Future<bool> Function()? onAuthenticate;
   final Future<void> Function()? onAuthenticationExpired;
+  final VoidCallback? onOpenCart;
+  final Future<void> Function(int listingId, int quantity)? onAddToCart;
   final VoidCallback? onChanged;
 
   const ListingDetailScreen({
@@ -34,6 +36,8 @@ class ListingDetailScreen extends StatefulWidget {
     this.currentUserIdProvider,
     this.onAuthenticate,
     this.onAuthenticationExpired,
+    this.onOpenCart,
+    this.onAddToCart,
     this.onChanged,
   });
 
@@ -49,6 +53,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
   String? _error;
   bool _loading = true;
   bool _deleting = false;
+  bool _addingToCart = false;
   int _quantity = 1;
   int _request = 0;
 
@@ -197,14 +202,41 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
   }
 
   void _showCartUnavailable() {
+    if (widget.onOpenCart != null) {
+      widget.onOpenCart!();
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Keranjang belum tersedia.')));
   }
 
-  void _addToCart() {
+  Future<void> _addToCart() async {
     final current = _listing;
-    if (current == null || !current.isAvailable || current.stock <= 0) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('$_quantity × ${current.name} ditambahkan ke keranjang.')));
+    if (current == null || !current.isAvailable || current.stock <= 0 || _addingToCart) return;
+
+    if (widget.onAddToCart == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('$_quantity × ${current.name} ditambahkan ke keranjang.')));
+      return;
+    }
+
+    setState(() => _addingToCart = true);
+    try {
+      await widget.onAddToCart!(current.id, _quantity);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$_quantity × ${current.name} berhasil ditambahkan ke keranjang.'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      widget.onOpenCart?.call();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))));
+    } finally {
+      if (mounted) setState(() => _addingToCart = false);
+    }
   }
 
   @override

@@ -17,9 +17,11 @@ import 'package:wearback_mobile/features/listings/screens/catalog_screen.dart';
 import 'package:wearback_mobile/features/listings/services/listing_service.dart';
 import 'package:wearback_mobile/features/reviews/screens/review_list_screen.dart';
 import 'package:wearback_mobile/features/reviews/services/review_service.dart';
+import 'package:wearback_mobile/features/transactions/screens/cart_screen.dart';
 import 'package:wearback_mobile/features/transactions/screens/transaction_history_screen.dart';
 import 'package:wearback_mobile/features/transactions/services/api_client_carts.dart';
 import 'package:wearback_mobile/features/transactions/services/api_client_transactions.dart';
+import 'package:wearback_mobile/features/transactions/services/carts_service.dart';
 
 class _BottomNavPalette {
   static const Color surface = Colors.white;
@@ -62,6 +64,7 @@ class _ModuleShellState extends State<ModuleShell> {
   late final AuctionApiClient _auctionClient;
   late final TransactionService _transactionService;
   late final CartApiClient _cartClient;
+  late final CartController _cartController;
 
   @override
   void initState() {
@@ -79,6 +82,7 @@ class _ModuleShellState extends State<ModuleShell> {
       headersProvider: _session.sessionHeaders,
     );
     _cartClient = CartApiClient(endpoint: ApiConfig.cartEndpoint, headersProvider: _session.sessionHeaders);
+    _cartController = CartController(apiClient: _cartClient);
     unawaited(_session.restore());
   }
 
@@ -88,6 +92,7 @@ class _ModuleShellState extends State<ModuleShell> {
     if (_ownsCatalogClient) _catalogClient.close();
     _auctionClient.close();
     _transactionService.close();
+    _cartController.dispose();
     _cartClient.close();
     if (_ownsSession) _session.dispose();
     super.dispose();
@@ -148,6 +153,21 @@ class _ModuleShellState extends State<ModuleShell> {
 
   Future<void> _expireSession() => _session.expireSession();
 
+  void _openOrdersAfterCheckout(BuildContext checkoutContext) {
+    Navigator.of(checkoutContext).popUntil((route) => route.isFirst);
+    if (!mounted) return;
+    setState(() => _selectedTab = _NavTab.orders);
+  }
+
+  void _openCart() {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => CartScreen(controller: _cartController, onCheckoutSuccess: _openOrdersAfterCheckout),
+      ),
+    );
+  }
+
   void _openSellerAuctions() {
     Navigator.push<void>(
       context,
@@ -171,6 +191,8 @@ class _ModuleShellState extends State<ModuleShell> {
       defaultContactEmail: _session.user?.email,
       onAuthenticate: _openLogin,
       onAuthenticationExpired: _expireSession,
+      onOpenCart: _openCart,
+      onAddToCart: (listingId, quantity) => _cartController.add(listingId, quantity: quantity),
     ),
     _NavTab.auction => AuctionBrowsingScreen(
       client: _auctionClient,
