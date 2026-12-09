@@ -18,6 +18,9 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: ReviewListScreen(service: service)));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(find.text('Jaket'), 250, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+
       expect(find.text('Jaket'), findsOneWidget);
       expect(find.bySemanticsLabel('5 dari 5 bintang'), findsOneWidget);
     } finally {

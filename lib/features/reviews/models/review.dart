@@ -4,6 +4,10 @@ class Review {
   final int rating;
   final String comment;
   final List<String> tags;
+  final int? transactionId;
+  final int? listingId;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   const Review({
     required this.id,
@@ -11,6 +15,10 @@ class Review {
     required this.rating,
     required this.comment,
     required this.tags,
+    this.transactionId,
+    this.listingId,
+    this.createdAt,
+    this.updatedAt,
   });
 
   factory Review.fromJson(Map<String, dynamic> json) {
@@ -24,6 +32,10 @@ class Review {
       rating: rating,
       comment: json['comment'] as String,
       tags: List<String>.from(json['tags'] as List),
+      transactionId: json['transaction'] as int?,
+      listingId: json['listing'] as int?,
+      createdAt: json['created_at'] == null ? null : DateTime.parse(json['created_at'] as String),
+      updatedAt: json['updated_at'] == null ? null : DateTime.parse(json['updated_at'] as String),
     );
   }
 }

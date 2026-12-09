@@ -214,4 +214,78 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('This listing cannot be changed after bidding has started.'), findsOneWidget);
   });
+
+  testWidgets('handles expired session on submit and lets seller re-authenticate without losing input', (tester) async {
+    var attempts = 0;
+    var expiredCount = 0;
+    var authCount = 0;
+    Listing? result;
+    final existing = Listing.fromJson(savedListingJson(id: 7, name: 'Jaket Lama'));
+
+    final client = ListingApiClient(
+      listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
+      client: MockClient((request) async {
+        attempts++;
+        if (attempts == 1) {
+          return http.Response(jsonEncode({'detail': 'Authentication credentials were not provided.'}), 403);
+        }
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(jsonEncode(savedListingJson(id: 7, name: body['name'] as String)), 200);
+      }),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                result = await Navigator.push<Listing>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ListingFormScreen(
+                      client: client,
+                      listing: existing,
+                      onAuthenticationExpired: () async => expiredCount++,
+                      onAuthenticate: () async {
+                        authCount++;
+                        return true;
+                      },
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Nama pakaian *'), 'Jaket Diedit');
+    final saveBtn = find.text('Simpan perubahan');
+    await tester.scrollUntilVisible(saveBtn, 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(saveBtn);
+    await tester.pumpAndSettle();
+
+    expect(expiredCount, 1);
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, 800));
+    await tester.pumpAndSettle();
+    expect(find.text('Sesi login tidak valid atau telah berakhir. Silakan masuk kembali.'), findsOneWidget);
+    expect(find.text('Masuk'), findsOneWidget);
+
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+    expect(authCount, 1);
+    expect(find.text('Jaket Diedit'), findsOneWidget);
+
+    await tester.scrollUntilVisible(saveBtn, 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(saveBtn);
+    await tester.pumpAndSettle();
+
+    expect(result?.name, 'Jaket Diedit');
+  });
 }

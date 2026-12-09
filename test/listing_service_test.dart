@@ -180,4 +180,50 @@ void main() {
     );
     await expectLater(htmlClient.fetchListing(7), throwsA(isA<ListingApiException>()));
   });
+
+  test('sends Referer on unsafe requests and distinguishes auth vs permission 403', () async {
+    String? seenReferer;
+    final refererClient = ListingApiClient(
+      listEndpoint: Uri.parse(endpoint),
+      headersProvider: () async => {'Cookie': 'sessionid=s; csrftoken=c', 'X-CSRFToken': 'c'},
+      client: MockClient((request) async {
+        seenReferer = request.headers['Referer'];
+        return http.Response('', 204);
+      }),
+    );
+    await refererClient.deleteListing(7);
+    expect(seenReferer, '${endpoint}7/');
+
+    final authErrorClient = ListingApiClient(
+      listEndpoint: Uri.parse(endpoint),
+      client: MockClient(
+        (_) async => http.Response(jsonEncode({'detail': 'Authentication credentials were not provided.'}), 403),
+      ),
+    );
+    await expectLater(
+      authErrorClient.deleteListing(7),
+      throwsA(
+        isA<ListingApiException>()
+            .having((e) => e.statusCode, 'statusCode', 403)
+            .having((e) => e.isAuthError, 'isAuthError', true)
+            .having((e) => e.message, 'message', 'Sesi login tidak valid atau telah berakhir. Silakan masuk kembali.'),
+      ),
+    );
+
+    final permissionClient = ListingApiClient(
+      listEndpoint: Uri.parse(endpoint),
+      client: MockClient(
+        (_) async => http.Response(jsonEncode({'detail': 'You do not have permission to perform this action.'}), 403),
+      ),
+    );
+    await expectLater(
+      permissionClient.deleteListing(7),
+      throwsA(
+        isA<ListingApiException>()
+            .having((e) => e.statusCode, 'statusCode', 403)
+            .having((e) => e.isAuthError, 'isAuthError', false)
+            .having((e) => e.message, 'message', 'Kamu tidak memiliki izin untuk mengelola listing ini.'),
+      ),
+    );
+  });
 }

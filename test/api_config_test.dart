@@ -6,6 +6,10 @@ void main() {
     test('resolves default listings and reviews endpoints', () {
       expect(ApiConfig.listingsEndpoint.toString(), 'https://hudzaifah51-wearback.pws.cs.ui.ac.id/api/v1/listings/');
       expect(ApiConfig.reviewsEndpoint.toString(), 'https://hudzaifah51-wearback.pws.cs.ui.ac.id/api/reviews/');
+      expect(ApiConfig.registerEndpoint.toString(), 'https://hudzaifah51-wearback.pws.cs.ui.ac.id/api/auth/register/');
+      expect(ApiConfig.loginEndpoint.toString(), 'https://hudzaifah51-wearback.pws.cs.ui.ac.id/api/auth/login/');
+      expect(ApiConfig.logoutEndpoint.toString(), 'https://hudzaifah51-wearback.pws.cs.ui.ac.id/api/auth/logout/');
+      expect(ApiConfig.profileEndpoint.toString(), 'https://hudzaifah51-wearback.pws.cs.ui.ac.id/api/auth/profile/');
     });
 
     test('normalizes custom base URLs with or without trailing paths', () {
