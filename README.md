@@ -7,9 +7,7 @@
 
 ### Video Promosi
 
-<video src="https://raw.githubusercontent.com/F09-PBP-26/wearback-mobile/main/Recording_12_9_2026_10_59_03_PM.mp4" controls width="100%"></video>
-
-> Jika pemutar video tidak muncul di pratinjau, buka langsung di [Recording_12_9_2026_10_59_03_PM.mp4](Recording_12_9_2026_10_59_03_PM.mp4).
+https://github.com/user-attachments/assets/30e83c6e-965e-41c2-9280-bccd05a0eb79
 
 WearBack adalah platform marketplace pakaian preloved yang membantu pengguna menjual pakaian yang masih layak pakai dengan mudah, sekaligus memberi kesempatan kedua bagi fashion item untuk terus dipakai. Pakaian yang menumpuk di lemari dapat menjadi penghasilan tambahan bagi penjual dan pilihan fashion yang lebih terjangkau serta ramah lingkungan bagi pembeli. Versi mobile melanjutkan cakupan website: katalog/listing pakaian, lelang, transaksi, ulasan dan rating, pencarian titik drop-off, serta autentikasi dan profil.
 
