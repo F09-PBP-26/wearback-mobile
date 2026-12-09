@@ -103,8 +103,10 @@ class ListingApiClient {
         });
       if (body != null) request.body = jsonEncode(body);
 
-      final streamed = await _client.send(request).timeout(timeout);
-      final response = await http.Response.fromStream(streamed).timeout(timeout);
+      final response = await (() async {
+        final streamed = await _client.send(request);
+        return http.Response.fromStream(streamed);
+      })().timeout(timeout);
 
       if (response.statusCode != expectedStatus) {
         throw _responseError(response);
@@ -126,7 +128,7 @@ class ListingApiClient {
     final status = response.statusCode;
     const authExpiredMessage = 'Sesi login tidak valid atau telah berakhir. Silakan masuk kembali.';
     final fallback = switch (status) {
-      401 || 403 => authExpiredMessage,
+      302 || 401 || 403 => authExpiredMessage,
       404 => 'Listing tidak ditemukan atau tidak dapat diakses.',
       409 => 'Listing tidak dapat diubah saat ini.',
       _ => 'Permintaan listing gagal. Coba lagi.',
@@ -134,10 +136,10 @@ class ListingApiClient {
     try {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
       if (data is Map<String, dynamic>) {
-        final detail = data['detail']?.toString();
-        if (status == 401) {
+        if (status == 302 || status == 401) {
           return ListingApiException(authExpiredMessage, statusCode: status, isAuthError: true);
         }
+        final detail = data['detail']?.toString();
         if (status == 403) {
           final isPermissionOnly = detail != null && detail.toLowerCase().contains('permission');
           if (isPermissionOnly) {
@@ -159,6 +161,10 @@ class ListingApiClient {
     } on FormatException {
       // A redirect or an HTML error page is not a successful JSON response.
     }
-    return ListingApiException(fallback, statusCode: status, isAuthError: status == 401 || status == 403);
+    return ListingApiException(
+      fallback,
+      statusCode: status,
+      isAuthError: status == 302 || status == 401 || status == 403,
+    );
   }
 }

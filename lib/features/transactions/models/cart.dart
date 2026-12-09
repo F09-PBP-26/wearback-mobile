@@ -46,6 +46,8 @@ class CartItem {
     'listing_stock': listingStock,
     'quantity': quantity,
     'selected': selected,
+    'size': size,
+    'condition': condition,
   };
 
   final int id;

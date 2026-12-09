@@ -66,7 +66,7 @@ class ReviewService {
     final data = jsonDecode(response.body) as List;
     return data
         .map((item) => ReviewOrder.fromJson(Map<String, dynamic>.from(item as Map)))
-        .where((order) => order.status == 'completed')
+        .where((order) => order.status.toLowerCase() == 'completed' && order.hasLinkedListing)
         .toList();
   });
 
@@ -144,7 +144,9 @@ class ReviewService {
     final uri = listEndpoint.replace(queryParameters: {...listEndpoint.queryParameters, 'page': '$page'});
     try {
       final response = await get(uri).timeout(timeout);
-      if (response.statusCode == 401 || response.statusCode == 403) {
+      if (response.statusCode == 401 ||
+          response.statusCode == 403 ||
+          (response.statusCode >= 300 && response.statusCode < 400)) {
         throw const ReviewFailure('Silakan login untuk melihat ulasan kamu.');
       }
       if (response.statusCode != 200) {

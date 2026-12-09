@@ -2,8 +2,24 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wearback_mobile/core/config/image_url.dart';
 import 'package:wearback_mobile/features/auctions/models/auction.dart';
 import 'package:wearback_mobile/features/auctions/services/auction_service.dart';
+
+String? parseAuctionBidAmount(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return null;
+  if (RegExp(r'^\d{1,3}(\.\d{3})+$').hasMatch(trimmed)) {
+    return trimmed.replaceAll('.', '');
+  }
+  if (RegExp(r'^\d{1,3}(\.\d{3})+,\d{1,2}$').hasMatch(trimmed)) {
+    return trimmed.replaceAll('.', '').replaceAll(',', '.');
+  }
+  if (RegExp(r'^\d+([.,]\d{1,2})?$').hasMatch(trimmed)) {
+    return trimmed.replaceAll(',', '.');
+  }
+  return null;
+}
 
 class AuctionDetailScreen extends StatefulWidget {
   final int auctionId;
@@ -93,19 +109,35 @@ class _AuctionDetailScreenState extends State<AuctionDetailScreen> {
     final signedIn = await authenticate();
     if (!mounted || !signedIn) return false;
     setState(() => _authenticated = true);
-    return true;
+    await _load();
+    return mounted;
   }
 
   Future<void> _submitBid() async {
     if (_submitting) return;
-    final auction = _auction;
-    if (auction == null || auction.isSeller || auction.auctionEnded || auction.hasPendingBid) return;
+    final initial = _auction;
+    if (initial == null || initial.isSeller || initial.auctionEnded || initial.hasPendingBid) return;
     if (!await _ensureAuthenticated()) return;
 
-    final amount = _amountController.text.trim().replaceAll(',', '.');
-    final parsed = double.tryParse(amount);
-    if (parsed == null || !parsed.isFinite || parsed <= 0) {
-      _showMessage('Masukkan tawaran dengan nominal lebih dari Rp0.');
+    final auction = _auction;
+    if (auction == null) return;
+    if (auction.isSeller) {
+      _showMessage('Kamu adalah penjual barang ini.');
+      return;
+    }
+    if (auction.auctionEnded) {
+      _showMessage('Lelang telah berakhir.');
+      return;
+    }
+    if (auction.hasPendingBid) {
+      _showMessage('Menunggu persetujuan tawaran pertama.');
+      return;
+    }
+
+    final amount = parseAuctionBidAmount(_amountController.text);
+    final parsed = amount == null ? null : double.tryParse(amount);
+    if (amount == null || parsed == null || !parsed.isFinite || parsed <= 0) {
+      _showMessage('Masukkan tawaran dengan nominal yang valid dan lebih dari Rp0.');
       return;
     }
     if (auction.auctionStarted && parsed <= (double.tryParse(auction.currentPrice) ?? 0)) {
@@ -127,7 +159,7 @@ class _AuctionDetailScreenState extends State<AuctionDetailScreen> {
     } on AuctionApiException catch (error) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      if (error.statusCode == 401 || error.statusCode == 403) {
+      if (error.isAuthError) {
         await widget.onAuthenticationExpired?.call();
         if (!mounted) return;
         setState(() => _authenticated = false);
@@ -202,9 +234,14 @@ class _AuctionDetailScreenState extends State<AuctionDetailScreen> {
       children: [
         AspectRatio(
           aspectRatio: 1.15,
-          child: auction.imageUrl.isEmpty
-              ? _imagePlaceholder()
-              : Image.network(auction.imageUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => _imagePlaceholder()),
+          child: Builder(
+            builder: (context) {
+              final normalizedUrl = normalizeImageUrl(auction.imageUrl);
+              return normalizedUrl.isEmpty
+                  ? _imagePlaceholder()
+                  : Image.network(normalizedUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => _imagePlaceholder());
+            },
+          ),
         ),
         Padding(
           padding: const EdgeInsets.all(16),
@@ -477,21 +514,45 @@ class _DetailCountdown extends StatefulWidget {
 }
 
 class _DetailCountdownState extends State<_DetailCountdown> {
-  late Timer _timer;
+  Timer? _timer;
   late Duration _remaining;
 
   @override
   void initState() {
     super.initState();
+    _syncTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DetailCountdown oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.endAt != widget.endAt) {
+      _syncTimer();
+    }
+  }
+
+  void _syncTimer() {
+    _timer?.cancel();
+    _timer = null;
     _remaining = widget.endAt.difference(DateTime.now());
+    if (_remaining.inSeconds <= 0) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _remaining = widget.endAt.difference(DateTime.now()));
+      if (!mounted) {
+        _timer?.cancel();
+        return;
+      }
+      final next = widget.endAt.difference(DateTime.now());
+      if (next.inSeconds <= 0) {
+        _timer?.cancel();
+        _timer = null;
+      }
+      setState(() => _remaining = next);
     });
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    _timer?.cancel();
     super.dispose();
   }
 

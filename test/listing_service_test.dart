@@ -171,7 +171,11 @@ void main() {
     );
     await expectLater(
       redirectClient.fetchListing(7),
-      throwsA(isA<ListingApiException>().having((error) => error.statusCode, 'status', 302)),
+      throwsA(
+        isA<ListingApiException>()
+            .having((error) => error.statusCode, 'status', 302)
+            .having((error) => error.isAuthError, 'isAuthError', isTrue),
+      ),
     );
 
     final htmlClient = ListingApiClient(

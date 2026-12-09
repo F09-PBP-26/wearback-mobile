@@ -211,12 +211,17 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
 
   Future<void> _addToCart() async {
     final current = _listing;
-    if (current == null || !current.isAvailable || current.stock <= 0 || _addingToCart) return;
+    if (current == null || !current.isAvailable || current.stock <= 0 || _addingToCart || _canManage) return;
 
     if (widget.onAddToCart == null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('$_quantity × ${current.name} ditambahkan ke keranjang.')));
       return;
+    }
+
+    if (_currentUserId == null && widget.onAuthenticate != null) {
+      await _handleAuthenticate();
+      if (!mounted || _currentUserId == null || _canManage) return;
     }
 
     setState(() => _addingToCart = true);
@@ -232,8 +237,19 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
       widget.onOpenCart?.call();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))));
+      final latestUserId = widget.currentUserIdProvider?.call();
+      final authCleared = widget.currentUserIdProvider != null && latestUserId == null;
+      if (authCleared && _currentUserId != null) {
+        setState(() => _currentUserId = null);
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+          action: authCleared && widget.onAuthenticate != null
+              ? SnackBarAction(label: 'Masuk', onPressed: _handleAuthenticate)
+              : null,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _addingToCart = false);
     }
@@ -558,9 +574,9 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
   }
 
   Widget _buildPurchaseBar(Listing listing) {
-    final canAddToCart = listing.isAvailable && listing.stock > 0;
-    final canDecrement = canAddToCart && _quantity > 1;
-    final canIncrement = canAddToCart && _quantity < listing.stock;
+    final canAddToCart = listing.isAvailable && listing.stock > 0 && !_canManage;
+    final canDecrement = canAddToCart && !_addingToCart && _quantity > 1;
+    final canIncrement = canAddToCart && !_addingToCart && _quantity < listing.stock;
 
     return Container(
       decoration: const BoxDecoration(
@@ -622,7 +638,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: FilledButton(
-              onPressed: canAddToCart ? _addToCart : null,
+              onPressed: canAddToCart && !_addingToCart ? _addToCart : null,
               style: FilledButton.styleFrom(
                 backgroundColor: _DetailPalette.ink,
                 disabledBackgroundColor: _DetailPalette.pillBorder,
@@ -632,7 +648,19 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
-              child: Text(canAddToCart ? 'Tambah ke keranjang' : _availabilityText(listing)),
+              child: _addingToCart
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : Text(
+                      _canManage
+                          ? 'Listing milikmu'
+                          : canAddToCart
+                          ? 'Tambah ke keranjang'
+                          : _availabilityText(listing),
+                    ),
             ),
           ),
         ],

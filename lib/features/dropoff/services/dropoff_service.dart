@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:geolocator/geolocator.dart';
@@ -13,6 +14,8 @@ class DropoffService {
   final http.Client _client;
 
   DropoffService({http.Client? client}) : _client = client ?? http.Client();
+
+  void close() => _client.close();
 
   /// Mengambil titik layanan di sekitar koordinat pengguna.
   ///
@@ -62,7 +65,7 @@ class DropoffService {
       }
 
       // Mengubah JSON response menjadi Map.
-      final Map<String, dynamic> result = jsonDecode(response.body) as Map<String, dynamic>;
+      final Map<String, dynamic> result = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
 
       // Mengambil daftar elemen dari response.
       final List<dynamic> elements = result['elements'] as List<dynamic>? ?? [];
@@ -124,8 +127,16 @@ class DropoffService {
       places.sort((a, b) => a.distanceInMeters.compareTo(b.distanceInMeters));
 
       return places;
-    } catch (e) {
-      throw Exception('Terjadi kesalahan saat mencari lokasi: $e');
+    } on TimeoutException {
+      throw Exception('Koneksi ke layanan lokasi terlalu lama. Silakan coba lagi.');
+    } on http.ClientException {
+      throw Exception('Tidak dapat terhubung ke layanan lokasi. Periksa koneksi internet kamu.');
+    } on FormatException {
+      throw Exception('Server layanan lokasi tidak mengirimkan data yang valid.');
+    } on TypeError {
+      throw Exception('Format data layanan lokasi tidak sesuai.');
+    } catch (_) {
+      throw Exception('Terjadi kesalahan saat mencari lokasi drop-off.');
     }
   }
 }

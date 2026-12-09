@@ -10,12 +10,19 @@ class CartController extends ChangeNotifier {
 
   List<CartItem> _items = [];
   bool _loading = false;
+  bool _mutating = false;
   bool _disposed = false;
+  bool _authError = false;
+  final Set<int> _busyItemIds = <int>{};
+  int _loadRequest = 0;
   String? _error;
 
   List<CartItem> get items => List.unmodifiable(_items);
   bool get loading => _loading;
+  bool get mutating => _mutating;
+  bool get hasAuthError => _authError;
   String? get error => _error;
+  bool isItemBusy(int cartId) => _busyItemIds.contains(cartId);
 
   int get productCount => _items.length;
 
@@ -38,20 +45,41 @@ class CartController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  void clear() {
+    _loadRequest++;
+    _items = [];
+    _error = null;
+    _authError = false;
+    _loading = false;
+    _mutating = false;
+    _busyItemIds.clear();
+    _notify();
+  }
+
   Future<void> load() async {
+    final request = ++_loadRequest;
     _loading = true;
     _error = null;
+    _authError = false;
     _notify();
 
     try {
-      _items = await apiClient.fetchCart();
+      final fetched = await apiClient.fetchCart();
+      if (request != _loadRequest) return;
+      _items = fetched;
     } on TransactionApiException catch (e) {
+      if (request != _loadRequest) return;
       _error = e.message;
+      _authError = e.isAuthError;
+      if (e.isAuthError) _items = [];
     } catch (_) {
+      if (request != _loadRequest) return;
       _error = 'Gagal memuat keranjang. Silakan coba lagi.';
     } finally {
-      _loading = false;
-      _notify();
+      if (request == _loadRequest) {
+        _loading = false;
+        _notify();
+      }
     }
   }
 
@@ -61,23 +89,53 @@ class CartController extends ChangeNotifier {
   }
 
   Future<void> toggleSelected(int cartId) async {
-    final item = _items.firstWhere((item) => item.id == cartId);
-    final updatedItem = await apiClient.updateItem(cartId: cartId, selected: !item.selected);
-    _replaceItem(updatedItem);
+    if (_mutating || _busyItemIds.contains(cartId)) return;
+    final index = _items.indexWhere((item) => item.id == cartId);
+    if (index == -1) return;
+    final item = _items[index];
+    _busyItemIds.add(cartId);
+    _notify();
+    try {
+      final updatedItem = await apiClient.updateItem(cartId: cartId, selected: !item.selected);
+      _replaceItem(updatedItem);
+    } finally {
+      _busyItemIds.remove(cartId);
+      _notify();
+    }
   }
 
   Future<void> increase(int cartId) async {
-    final item = _items.firstWhere((item) => item.id == cartId);
+    if (_mutating || _busyItemIds.contains(cartId)) return;
+    final index = _items.indexWhere((item) => item.id == cartId);
+    if (index == -1) return;
+    final item = _items[index];
     if (!item.canIncrease) return;
-    final updatedItem = await apiClient.updateItem(cartId: cartId, quantity: item.quantity + 1);
-    _replaceItem(updatedItem);
+    _busyItemIds.add(cartId);
+    _notify();
+    try {
+      final updatedItem = await apiClient.updateItem(cartId: cartId, quantity: item.quantity + 1);
+      _replaceItem(updatedItem);
+    } finally {
+      _busyItemIds.remove(cartId);
+      _notify();
+    }
   }
 
   Future<void> decrease(int cartId) async {
-    final item = _items.firstWhere((item) => item.id == cartId);
+    if (_mutating || _busyItemIds.contains(cartId)) return;
+    final index = _items.indexWhere((item) => item.id == cartId);
+    if (index == -1) return;
+    final item = _items[index];
     if (!item.canDecrease) return;
-    final updatedItem = await apiClient.updateItem(cartId: cartId, quantity: item.quantity - 1);
-    _replaceItem(updatedItem);
+    _busyItemIds.add(cartId);
+    _notify();
+    try {
+      final updatedItem = await apiClient.updateItem(cartId: cartId, quantity: item.quantity - 1);
+      _replaceItem(updatedItem);
+    } finally {
+      _busyItemIds.remove(cartId);
+      _notify();
+    }
   }
 
   void _replaceItem(CartItem updatedItem) {
@@ -86,29 +144,52 @@ class CartController extends ChangeNotifier {
   }
 
   Future<void> remove(int cartId) async {
-    await apiClient.removeItem(cartId: cartId);
-    _items = _items.where((item) => item.id != cartId).toList();
+    if (_mutating || _busyItemIds.contains(cartId)) return;
+    final index = _items.indexWhere((item) => item.id == cartId);
+    if (index == -1) return;
+    _busyItemIds.add(cartId);
     _notify();
+    try {
+      await apiClient.removeItem(cartId: cartId);
+      _items = _items.where((item) => item.id != cartId).toList();
+    } finally {
+      _busyItemIds.remove(cartId);
+      _notify();
+    }
   }
 
   Future<void> checkout() async {
+    if (_mutating) return;
     final selectedItems = _items.where((item) => item.selected).toList();
     if (selectedItems.isEmpty) {
       throw const TransactionApiException('Pilih minimal satu produk terlebih dahulu.');
     }
 
-    await apiClient.checkout(cartItemIds: selectedItems.map((item) => item.id).toList());
+    _mutating = true;
+    _notify();
+    try {
+      await apiClient.checkout(cartItemIds: selectedItems.map((item) => item.id).toList());
+    } finally {
+      _mutating = false;
+      _notify();
+    }
     await load();
   }
 
   Future<void> toggleSelectAll() async {
-    if (_items.isEmpty) return;
+    if (_items.isEmpty || _mutating) return;
     final selectAll = selectAllState != true;
     final targets = _items.where((item) => item.selected != selectAll).toList();
     if (targets.isEmpty) return;
 
-    await Future.wait(targets.map((item) => apiClient.updateItem(cartId: item.id, selected: selectAll)));
-    await load();
+    _mutating = true;
+    _notify();
+    try {
+      await Future.wait(targets.map((item) => apiClient.updateItem(cartId: item.id, selected: selectAll)));
+    } finally {
+      _mutating = false;
+      await load();
+    }
   }
 
   @override

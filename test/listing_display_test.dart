@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wearback_mobile/features/listings/widgets/listing_display.dart';
 
@@ -44,5 +46,15 @@ void main() {
         'https://lh3.googleusercontent.com/d/ALREADY_DIRECT',
       );
     });
+  });
+
+  test('web/index.html omits Referer on cross-origin image requests to avoid lh3 HTTP 429', () {
+    final indexHtml = File('web/index.html').readAsStringSync();
+    expect(
+      RegExp(r'''<meta\s+name=["']referrer["']\s+content=["'](same-origin|no-referrer)["']\s*/?>''')
+          .hasMatch(indexHtml),
+      isTrue,
+      reason: 'Google Drive lh3.googleusercontent.com returns HTTP 429 when browsers send a cross-origin Referer.',
+    );
   });
 }

@@ -111,6 +111,9 @@ class _ReviewListScreenState extends State<ReviewListScreen> {
     try {
       await widget.service!.delete(review.id);
       if (!mounted) return;
+      setState(() {
+        _reviews = _reviews.where((item) => item.id != review.id).toList();
+      });
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ulasan berhasil dihapus.')));
       await _load();
     } on ReviewFailure catch (error) {

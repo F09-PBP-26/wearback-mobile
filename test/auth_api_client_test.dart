@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -186,5 +187,149 @@ void main() {
     );
     expect(session.user, isNull);
     expect(await session.sessionHeaders(), isEmpty);
+  });
+
+  test('sends Referer on mutating requests and does not follow redirects in authenticatedGet', () async {
+    final seenReferers = <String, String?>{};
+    bool? getFollowRedirects;
+    final client = AuthApiClient(
+      client: MockClient((request) async {
+        seenReferers['${request.method} ${request.url.path}'] = request.headers['Referer'];
+        if (request.url.path == '/api/auth/login/') {
+          return http.Response(
+            '{"status":true,"user":{"id":12,"username":"alya","email":"alya@example.com"}}',
+            200,
+            headers: {'set-cookie': 'sessionid=s1; Path=/; HttpOnly, csrftoken=c1; Path=/'},
+          );
+        }
+        if (request.url.path == '/api/auth/profile/' && request.method == 'GET') {
+          return http.Response('{"status":true,"user":{"id":12,"username":"alya","email":"alya@example.com"}}', 200);
+        }
+        if (request.url.path == '/api/reviews/') {
+          getFollowRedirects = request.followRedirects;
+          return http.Response('', 302, headers: {'location': '/login/'});
+        }
+        return http.Response(
+          '{"status":true,"user":{"id":12,"username":"alya","email":"alya@example.com","location":"Bogor"}}',
+          200,
+        );
+      }),
+    );
+    addTearDown(client.close);
+
+    await client.login(email: 'alya@example.com', password: 'secret123');
+    await client.updateProfile(email: 'alya@example.com', firstName: 'Alya', lastName: 'W', location: 'Bogor');
+    final reviewResp = await client.authenticatedGet(Uri.parse('https://example.test/api/reviews/'));
+    await client.logout();
+
+    expect(seenReferers['POST /api/auth/login/'], isNotNull);
+    expect(seenReferers['PATCH /api/auth/profile/'], isNotNull);
+    expect(seenReferers['POST /api/auth/logout/'], isNotNull);
+    expect(seenReferers['GET /api/auth/profile/'], isNull);
+    expect(getFollowRedirects, isFalse);
+    expect(reviewResp.statusCode, 302);
+  });
+
+  test('removes cookies when server sends Max-Age=0 or quoted empty deletion cookies', () async {
+    final client = AuthApiClient(
+      client: MockClient((request) async {
+        if (request.url.path == '/api/auth/login/') {
+          return http.Response(
+            '{"status":true,"user":{"id":1,"username":"u","email":"u@example.com"}}',
+            200,
+            headers: {'set-cookie': 'sessionid=abc; Path=/, csrftoken=xyz; Path=/'},
+          );
+        }
+        if (request.url.path == '/api/auth/profile/') {
+          return http.Response('{"status":true,"user":{"id":1,"username":"u","email":"u@example.com"}}', 200);
+        }
+        return http.Response(
+          '{}',
+          200,
+          headers: {'set-cookie': 'sessionid=""; expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=/'},
+        );
+      }),
+    );
+    addTearDown(client.close);
+
+    await client.login(email: 'u@example.com', password: 'secret');
+    expect((await client.sessionHeaders())['Cookie'], contains('sessionid=abc'));
+
+    await client.authenticatedGet(Uri.parse('https://example.test/api/ping/'));
+    final headers = await client.sessionHeaders();
+    expect(headers['Cookie'], isNot(contains('sessionid')));
+    expect(headers['Cookie'], contains('csrftoken=xyz'));
+  });
+
+  test('clears cookies if fetchProfile fails with 500 during login', () async {
+    final client = AuthApiClient(
+      client: MockClient((request) async {
+        if (request.url.path == '/api/auth/login/') {
+          return http.Response(
+            '{"status":true,"user":{"id":1,"username":"u","email":"u@example.com"}}',
+            200,
+            headers: {'set-cookie': 'sessionid=abc; Path=/'},
+          );
+        }
+        return http.Response('{"detail":"Server error"}', 500);
+      }),
+    );
+    addTearDown(client.close);
+
+    await expectLater(client.login(email: 'u@example.com', password: 'secret'), throwsA(isA<AuthApiException>()));
+    expect(await client.sessionHeaders(), isEmpty);
+  });
+
+  test('slow restore returning 401 does not wipe out a newer login session', () async {
+    final store = MemorySessionCookieStore();
+    await store.write('sessionid=stale-session');
+    final restoreCompleter = Completer<http.Response>();
+    final client = AuthApiClient(
+      cookieStore: store,
+      client: MockClient((request) async {
+        if (request.url.path == '/api/auth/profile/' && request.headers['cookie'] == 'sessionid=stale-session') {
+          return restoreCompleter.future;
+        }
+        if (request.url.path == '/api/auth/login/') {
+          return http.Response(
+            '{"status":true,"user":{"id":22,"username":"baru","email":"baru@example.com"}}',
+            200,
+            headers: {'set-cookie': 'sessionid=fresh-session; Path=/'},
+          );
+        }
+        if (request.url.path == '/api/auth/profile/') {
+          return http.Response('{"status":true,"user":{"id":22,"username":"baru","email":"baru@example.com"}}', 200);
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+    final session = AuthSessionController(api: client);
+    addTearDown(session.dispose);
+
+    final restoreFuture = session.restore();
+    await Future<void>.delayed(Duration.zero);
+    await session.login(email: 'baru@example.com', password: 'secret123');
+    expect(session.user?.id, 22);
+
+    restoreCompleter.complete(http.Response('{"detail":"Unauthorized"}', 401));
+    await restoreFuture;
+
+    expect(session.user?.id, 22);
+    expect((await session.sessionHeaders())['Cookie'], contains('sessionid=fresh-session'));
+  });
+
+  test('AuthSessionController safely ignores notifyListeners after dispose during async restore', () async {
+    final store = MemorySessionCookieStore();
+    await store.write('sessionid=stale');
+    final completer = Completer<http.Response>();
+    final session = AuthSessionController(
+      api: AuthApiClient(cookieStore: store, client: MockClient((_) => completer.future)),
+    );
+
+    final restoreFuture = session.restore();
+    await Future<void>.delayed(Duration.zero);
+    session.dispose();
+    completer.complete(http.Response('{"status":true,"user":{"id":1,"username":"u"}}', 200));
+    await restoreFuture;
   });
 }

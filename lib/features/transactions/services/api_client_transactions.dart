@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:wearback_mobile/core/config/api_config.dart';
 import 'package:wearback_mobile/core/config/api_http_client.dart';
@@ -9,12 +10,12 @@ import 'package:wearback_mobile/features/transactions/models/order.dart';
 typedef TransactionHeadersProvider = FutureOr<Map<String, String>> Function();
 
 class TransactionApiException implements Exception {
-  const TransactionApiException(this.message, {this.statusCode});
+  const TransactionApiException(this.message, {this.statusCode, bool? isAuthError})
+    : isAuthError = isAuthError ?? (statusCode == 401 || statusCode == 403);
 
   final String message;
   final int? statusCode;
-
-  bool get isAuthError => statusCode == 401 || statusCode == 403;
+  final bool isAuthError;
 
   @override
   String toString() => message;
@@ -35,26 +36,36 @@ class TransactionService {
   final Duration timeout;
 
   Future<List<Order>> getTransactionHistory() async {
-    final headers = <String, String>{'Accept': 'application/json', ...?await headersProvider?.call()};
+    final authHeaders = await headersProvider?.call() ?? const <String, String>{};
+    final requestHeaders = Map<String, String>.of(authHeaders);
+    if (kIsWeb) requestHeaders.remove('Cookie');
+    final headers = <String, String>{...requestHeaders, 'Accept': 'application/json'};
 
     http.Response response;
     try {
       final request = http.Request('GET', endpoint)
         ..followRedirects = false
         ..headers.addAll(headers);
-      final streamed = await _client.send(request).timeout(timeout);
-      response = await http.Response.fromStream(streamed);
+      response = await (() async {
+        final streamed = await _client.send(request);
+        return http.Response.fromStream(streamed);
+      })().timeout(timeout);
     } on TimeoutException {
       throw const TransactionApiException('Koneksi terlalu lama. Silakan coba lagi.');
     } on http.ClientException {
       throw const TransactionApiException('Tidak dapat terhubung ke server. Periksa koneksi internet kamu.');
     }
 
-    if (response.statusCode == 302 || response.statusCode == 401 || response.statusCode == 403) {
-      throw TransactionApiException(
+    if (response.statusCode == 302 || response.statusCode == 401) {
+      throw const TransactionApiException(
         'Silakan masuk terlebih dahulu untuk melihat riwayat transaksi.',
-        statusCode: response.statusCode == 302 ? 401 : response.statusCode,
+        statusCode: 401,
+        isAuthError: true,
       );
+    }
+
+    if (response.statusCode == 403) {
+      throw _forbiddenError(response, 'Silakan masuk terlebih dahulu untuk melihat riwayat transaksi.');
     }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -76,19 +87,37 @@ class TransactionService {
     }
   }
 
-  TransactionApiException _errorFromResponse(http.Response response, String fallback) {
+  TransactionApiException _forbiddenError(http.Response response, String authFallback) {
+    final detail = _extractDetail(response);
+    if (detail != null) {
+      final lower = detail.toLowerCase();
+      if (!lower.contains('authentication credentials') &&
+          !lower.contains('csrf') &&
+          !lower.contains('not authenticated')) {
+        return TransactionApiException(detail, statusCode: 403, isAuthError: false);
+      }
+    }
+    return TransactionApiException(authFallback, statusCode: 403, isAuthError: true);
+  }
+
+  String? _extractDetail(http.Response response) {
     try {
       final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       if (decoded is Map<String, dynamic>) {
         final detail = decoded['error']?.toString() ?? decoded['detail']?.toString() ?? decoded['message']?.toString();
         if (detail != null && detail.trim().isNotEmpty) {
-          return TransactionApiException(detail.trim(), statusCode: response.statusCode);
+          return detail.trim();
         }
       }
     } on FormatException {
       // Halaman HTML atau respons non-JSON tidak ditampilkan mentah ke pengguna.
     }
-    return TransactionApiException(fallback, statusCode: response.statusCode);
+    return null;
+  }
+
+  TransactionApiException _errorFromResponse(http.Response response, String fallback) {
+    final detail = _extractDetail(response);
+    return TransactionApiException(detail ?? fallback, statusCode: response.statusCode);
   }
 
   void close() {

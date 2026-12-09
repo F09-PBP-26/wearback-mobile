@@ -13,8 +13,10 @@ class AuctionApiException implements Exception {
   final String message;
   final int? statusCode;
   final Map<String, List<String>> fieldErrors;
+  final bool isAuthError;
 
-  const AuctionApiException(this.message, {this.statusCode, this.fieldErrors = const {}});
+  const AuctionApiException(this.message, {this.statusCode, this.fieldErrors = const {}, bool? isAuthError})
+    : isAuthError = isAuthError ?? (statusCode == 401 || statusCode == 403);
 
   @override
   String toString() => message;
@@ -71,14 +73,27 @@ class AuctionApiClient {
 
   Future<List<AuctionBid>> fetchMyBidRecords() async {
     final bids = <AuctionBid>[];
+    final seenIds = <int>{};
     for (var page = 1; ; page++) {
       final data = await _send('GET', _pageUri(_actionUri(null, 'my-bids/'), page), expectedStatus: 200);
       try {
         final response = data as Map<String, dynamic>;
-        bids.addAll(
-          (response['results'] as List<dynamic>).map((item) => AuctionBid.fromJson(item as Map<String, dynamic>)),
-        );
+        final pageBids = (response['results'] as List<dynamic>)
+            .map((item) => AuctionBid.fromJson(item as Map<String, dynamic>))
+            .toList();
+        var added = 0;
+        for (final bid in pageBids) {
+          if (seenIds.add(bid.id)) {
+            bids.add(bid);
+            added++;
+          }
+        }
         if (response['next'] == null) return bids;
+        if (added == 0 || page >= 1000) {
+          throw const AuctionApiException('Data lelang belum dapat dimuat lengkap. Silakan coba lagi.');
+        }
+      } on AuctionApiException {
+        rethrow;
       } on TypeError {
         throw const AuctionApiException('Format riwayat penawaran tidak sesuai.');
       } on FormatException {
@@ -89,10 +104,20 @@ class AuctionApiClient {
 
   Future<List<AuctionListing>> fetchAllSellerAuctions() async {
     final auctions = <AuctionListing>[];
+    final seenIds = <int>{};
     for (var page = 1; ; page++) {
       final result = await fetchSellerAuctions(page: page);
-      auctions.addAll(result.auctions);
+      var added = 0;
+      for (final auction in result.auctions) {
+        if (seenIds.add(auction.id)) {
+          auctions.add(auction);
+          added++;
+        }
+      }
       if (!result.hasNext) return auctions;
+      if (added == 0 || page >= 1000) {
+        throw const AuctionApiException('Data lelang belum dapat dimuat lengkap. Silakan coba lagi.');
+      }
     }
   }
 
@@ -164,10 +189,13 @@ class AuctionApiClient {
           ...requestHeaders,
           'Accept': 'application/json',
           if (body != null) 'Content-Type': 'application/json',
+          if (!kIsWeb && method != 'GET') 'Referer': uri.toString(),
         });
       if (body != null) request.body = jsonEncode(body);
-      final streamed = await _client.send(request).timeout(timeout);
-      final response = await http.Response.fromStream(streamed).timeout(timeout);
+      final response = await (() async {
+        final streamed = await _client.send(request);
+        return http.Response.fromStream(streamed);
+      })().timeout(timeout);
       if (response.statusCode != expectedStatus) throw _responseError(response);
       try {
         return jsonDecode(utf8.decode(response.bodyBytes));
@@ -185,31 +213,48 @@ class AuctionApiClient {
 
   AuctionApiException _responseError(http.Response response) {
     final status = response.statusCode;
+    const authFallback = 'Sesi login tidak valid atau telah berakhir. Silakan masuk kembali.';
     final fallback = switch (status) {
-      401 || 403 => 'Sesi login tidak valid atau telah berakhir. Silakan masuk kembali.',
+      302 || 401 || 403 => authFallback,
       404 => 'Lelang tidak ditemukan.',
       409 => 'Tawaran sedang diproses. Muat ulang halaman.',
       _ => 'Permintaan lelang gagal. Coba lagi.',
     };
+    if (status == 302 || status == 401) {
+      return AuctionApiException(authFallback, statusCode: status, isAuthError: true);
+    }
     try {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
       if (data is Map<String, dynamic>) {
-        if (status == 401 || status == 403) {
-          return AuctionApiException(fallback, statusCode: status);
+        final message = data['message']?.toString() ?? data['detail']?.toString();
+        if (status == 403) {
+          if (message != null && message.trim().isNotEmpty) {
+            final lower = message.toLowerCase();
+            if (!lower.contains('authentication credentials') &&
+                !lower.contains('csrf') &&
+                !lower.contains('not authenticated')) {
+              return AuctionApiException(message.trim(), statusCode: 403, isAuthError: false);
+            }
+          }
+          return const AuctionApiException(authFallback, statusCode: 403, isAuthError: true);
         }
+        final errorsSource = data['errors'] is Map<String, dynamic> ? data['errors'] as Map<String, dynamic> : data;
         final errors = <String, List<String>>{};
-        for (final entry in data.entries) {
-          if (entry.key == 'status') continue;
+        for (final entry in errorsSource.entries) {
+          if (entry.key == 'status' || entry.key == 'message' || entry.key == 'detail') continue;
           final values = entry.value is List ? entry.value as List : [entry.value];
           errors[entry.key] = values.map((value) => value.toString()).toList();
         }
-        final message = data['message']?.toString() ?? data['detail']?.toString();
         return AuctionApiException(message ?? _firstError(errors) ?? fallback, statusCode: status, fieldErrors: errors);
       }
     } on FormatException {
       // Redirects and HTML error pages are not valid API responses.
     }
-    return AuctionApiException(fallback, statusCode: status);
+    return AuctionApiException(
+      fallback,
+      statusCode: status,
+      isAuthError: status == 302 || status == 401 || status == 403,
+    );
   }
 
   String? _firstError(Map<String, List<String>> errors) {

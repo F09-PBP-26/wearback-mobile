@@ -6,7 +6,7 @@ OrderStatus _parseOrderStatus(Object? raw) {
     'paid' => OrderStatus.paid,
     'delivered' => OrderStatus.delivered,
     'completed' => OrderStatus.completed,
-    'cancelled' => OrderStatus.cancelled,
+    'cancelled' || 'canceled' => OrderStatus.cancelled,
     _ => OrderStatus.ongoing,
   };
 }
@@ -40,9 +40,7 @@ class Order {
       sellerName: json['seller_name'] as String?,
       itemImageUrl: json['item_image_url'] as String?,
       price: _priceFromJson(json['price']),
-      paymentDeadline: json['payment_deadline'] == null
-          ? null
-          : DateTime.parse(json['payment_deadline'] as String).toLocal(),
+      paymentDeadline: _parseOptionalDateTime(json['payment_deadline']),
       statusMessage: json['status_message'] as String?,
       dropoffLocation: json['dropoff_location'] as String?,
     );
@@ -75,7 +73,15 @@ class Order {
     'price': price,
     'payment_deadline': paymentDeadline?.toIso8601String(),
     'status_message': statusMessage,
+    'dropoff_location': dropoffLocation,
   };
+
+  static DateTime? _parseOptionalDateTime(Object? raw) {
+    if (raw == null) return null;
+    final text = raw.toString().trim();
+    if (text.isEmpty) return null;
+    return DateTime.parse(text).toLocal();
+  }
 
   /// Mengubah Decimal dari Django menjadi int.
   static int _priceFromJson(dynamic value) {
