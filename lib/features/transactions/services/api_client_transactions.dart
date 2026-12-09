@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:wearback_mobile/core/config/api_config.dart';
 import 'package:wearback_mobile/core/config/api_http_client.dart';
 import 'package:wearback_mobile/features/transactions/models/order.dart';
+import 'package:wearback_mobile/features/transactions/services/transaction_form_poster.dart';
 
 typedef TransactionHeadersProvider = FutureOr<Map<String, String>> Function();
 
@@ -28,9 +29,11 @@ class TransactionService {
     this.headersProvider,
     this.timeout = const Duration(seconds: 15),
   }) : endpoint = endpoint ?? ApiConfig.transactionsHistoryEndpoint,
+       _usesCustomClient = client != null,
        _client = client ?? createApiHttpClient();
 
   final Uri endpoint;
+  final bool _usesCustomClient;
   final http.Client _client;
   final TransactionHeadersProvider? headersProvider;
   final Duration timeout;
@@ -145,14 +148,18 @@ class TransactionService {
     final requestHeaders = Map<String, String>.of(authHeaders);
     if (kIsWeb) requestHeaders.remove('Cookie');
     try {
+      final formHeaders = {
+        ...requestHeaders,
+        'Accept': 'text/html,application/json',
+        'Content-Type': 'application/x-www-form-urlencoded; charset=utf-8',
+        if (!kIsWeb) 'Referer': uri.toString(),
+      };
+      if (kIsWeb && !_usesCustomClient) {
+        return await postTransactionForm(uri: uri, headers: formHeaders, fields: fields, timeout: timeout);
+      }
       final request = http.Request('POST', uri)
         ..followRedirects = false
-        ..headers.addAll({
-          ...requestHeaders,
-          'Accept': 'text/html,application/json',
-          'Content-Type': 'application/x-www-form-urlencoded; charset=utf-8',
-          if (!kIsWeb) 'Referer': uri.toString(),
-        })
+        ..headers.addAll(formHeaders)
         ..bodyFields = fields;
       return await (() async {
         final streamed = await _client.send(request);
