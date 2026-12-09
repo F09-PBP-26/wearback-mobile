@@ -1,15 +1,19 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+import 'package:wearback_mobile/core/config/api_config.dart';
 import 'package:wearback_mobile/core/network/authenticated_session.dart';
 import 'package:wearback_mobile/features/dropoff/models/dropoff_place.dart';
 import 'package:wearback_mobile/features/dropoff/models/saved_dropoff.dart';
 import 'package:wearback_mobile/features/dropoff/services/dropoff_api_service.dart';
 import 'package:wearback_mobile/features/dropoff/services/dropoff_service.dart';
+import 'package:wearback_mobile/features/dropoff/services/osm_tile_http_client.dart';
 
 typedef DropoffCurrentLocationFetcher = Future<LatLng> Function();
 
@@ -38,6 +42,13 @@ class _DropoffScreenState extends State<DropoffScreen> {
   late final DropoffApiService _apiService = widget.apiService ?? DropoffApiService(session: widget.session);
   late final DropoffService _locationService = widget.locationService ?? DropoffService();
   late final bool _ownsLocationService = widget.locationService == null;
+  late final http.Client _tileHttpClient = createOsmTileHttpClient();
+  late final TileProvider _tileProvider = NetworkTileProvider(
+    httpClient: _tileHttpClient,
+    headers: kIsWeb
+        ? <String, String>{}
+        : <String, String>{'User-Agent': 'WearBackMobile/1.0 (+${ApiConfig.baseUrl})', 'Referer': ApiConfig.baseUrl},
+  );
 
   final _mapController = MapController();
   final _searchController = TextEditingController();
@@ -83,6 +94,7 @@ class _DropoffScreenState extends State<DropoffScreen> {
     _nameController.dispose();
     _addressController.dispose();
     if (_ownsLocationService) _locationService.close();
+    _tileHttpClient.close();
     super.dispose();
   }
 
@@ -502,8 +514,9 @@ class _DropoffScreenState extends State<DropoffScreen> {
                     ),
                     children: [
                       TileLayer(
-                        urlTemplate: 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
+                        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                         userAgentPackageName: 'com.wearback.mobile',
+                        tileProvider: _tileProvider,
                       ),
                       if (markers.isNotEmpty) MarkerLayer(markers: markers),
                     ],
@@ -547,7 +560,7 @@ class _DropoffScreenState extends State<DropoffScreen> {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: const Text(
-                        '© OpenStreetMap contributors © CARTO',
+                        '© OpenStreetMap contributors',
                         style: TextStyle(fontSize: 10, color: Colors.black87),
                       ),
                     ),
