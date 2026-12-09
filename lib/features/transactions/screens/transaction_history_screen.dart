@@ -120,11 +120,6 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
 
     switch (order.status) {
       case OrderStatus.ongoing:
-        if (order.dropoffLocation == null || order.dropoffLocation!.trim().isEmpty) {
-          widget.onOpenDropoff?.call();
-        } else {
-          _showOrderDetailSheet(order);
-        }
       case OrderStatus.paid:
       case OrderStatus.delivered:
         _showOrderDetailSheet(order);
@@ -136,69 +131,139 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
   }
 
   void _showOrderDetailSheet(Order order) {
+    var isPaying = false;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Pesanan #${order.displayNumber}',
-                      style: const TextStyle(color: WBColors.primary, fontWeight: FontWeight.w700, fontSize: 18),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Pesanan #${order.displayNumber}',
+                        style: const TextStyle(color: WBColors.primary, fontWeight: FontWeight.w700, fontSize: 18),
+                      ),
+                    ),
+                    OrderStatusBadge(status: order.status),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(formatDateLong(order.createdAt), style: const TextStyle(color: WBColors.muted, fontSize: 13)),
+                const Divider(height: 24, color: WBColors.border),
+                Text(
+                  order.displayTitle,
+                  style: const TextStyle(color: WBColors.primary, fontWeight: FontWeight.w700, fontSize: 16),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  [
+                    '${order.itemCount} item',
+                    if (order.sellerName != null && order.sellerName!.isNotEmpty) 'Penjual: ${order.sellerName}',
+                  ].join(' · '),
+                  style: const TextStyle(color: WBColors.muted, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Total: ${formatRupiah(order.price)}',
+                  style: const TextStyle(color: WBColors.primary, fontWeight: FontWeight.w700, fontSize: 16),
+                ),
+                if (order.dropoffLocation != null && order.dropoffLocation!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    'Lokasi drop-off: ${order.dropoffLocation}',
+                    style: const TextStyle(color: WBColors.primary, fontSize: 13),
+                  ),
+                ],
+                if (order.statusMessage != null && order.statusMessage!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(order.statusMessage!, style: const TextStyle(color: WBColors.muted, fontSize: 13)),
+                ],
+                const SizedBox(height: 16),
+                if (order.status == OrderStatus.ongoing) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: isPaying
+                          ? null
+                          : () async {
+                              setSheetState(() => isPaying = true);
+                              try {
+                                await _transactionService.instaPayOrder(order);
+                                if (sheetContext.mounted) Navigator.pop(sheetContext);
+                                if (!mounted) return;
+                                _retryLoad();
+                                ScaffoldMessenger.of(context)
+                                  ..removeCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Pembayaran demo berhasil! Pesanan #${order.displayNumber} sudah dibayar.',
+                                      ),
+                                    ),
+                                  );
+                              } on TransactionApiException catch (error) {
+                                if (sheetContext.mounted) setSheetState(() => isPaying = false);
+                                if (!mounted) return;
+                                if (error.isAuthError) {
+                                  await widget.onAuthenticationExpired?.call();
+                                  if (!mounted) return;
+                                }
+                                ScaffoldMessenger.of(context)
+                                  ..removeCurrentSnackBar()
+                                  ..showSnackBar(SnackBar(content: Text(error.message)));
+                              }
+                            },
+                      style: FilledButton.styleFrom(backgroundColor: WBColors.primary),
+                      icon: isPaying
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.flash_on_outlined),
+                      label: Text(isPaying ? 'Memproses pembayaran...' : 'Insta Bayar (Demo)'),
                     ),
                   ),
-                  OrderStatusBadge(status: order.status),
+                  if (widget.onOpenDropoff != null) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: isPaying
+                            ? null
+                            : () {
+                                Navigator.pop(sheetContext);
+                                widget.onOpenDropoff?.call();
+                              },
+                        icon: const Icon(Icons.location_on_outlined),
+                        label: const Text('Pilih Lokasi Drop-off'),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
                 ],
-              ),
-              const SizedBox(height: 6),
-              Text(formatDateLong(order.createdAt), style: const TextStyle(color: WBColors.muted, fontSize: 13)),
-              const Divider(height: 24, color: WBColors.border),
-              Text(
-                order.displayTitle,
-                style: const TextStyle(color: WBColors.primary, fontWeight: FontWeight.w700, fontSize: 16),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                [
-                  '${order.itemCount} item',
-                  if (order.sellerName != null && order.sellerName!.isNotEmpty) 'Penjual: ${order.sellerName}',
-                ].join(' · '),
-                style: const TextStyle(color: WBColors.muted, fontSize: 13),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Total: ${formatRupiah(order.price)}',
-                style: const TextStyle(color: WBColors.primary, fontWeight: FontWeight.w700, fontSize: 16),
-              ),
-              if (order.dropoffLocation != null && order.dropoffLocation!.trim().isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(
-                  'Lokasi drop-off: ${order.dropoffLocation}',
-                  style: const TextStyle(color: WBColors.primary, fontSize: 13),
+                SizedBox(
+                  width: double.infinity,
+                  child: order.status == OrderStatus.ongoing
+                      ? TextButton(
+                          onPressed: isPaying ? null : () => Navigator.pop(sheetContext),
+                          child: const Text('Tutup'),
+                        )
+                      : FilledButton(
+                          onPressed: () => Navigator.pop(sheetContext),
+                          style: FilledButton.styleFrom(backgroundColor: WBColors.primary),
+                          child: const Text('Tutup'),
+                        ),
                 ),
               ],
-              if (order.statusMessage != null && order.statusMessage!.trim().isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(order.statusMessage!, style: const TextStyle(color: WBColors.muted, fontSize: 13)),
-              ],
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(sheetContext),
-                  style: FilledButton.styleFrom(backgroundColor: WBColors.primary),
-                  child: const Text('Tutup'),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

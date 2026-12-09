@@ -176,6 +176,46 @@ class AuthApiClient {
     }
   }
 
+  Future<http.Response> authenticatedPostJson(Uri uri, {required Map<String, dynamic> body}) async {
+    final headers = await sessionHeaders();
+    try {
+      final request = http.Request('POST', uri)
+        ..followRedirects = false
+        ..headers.addAll({
+          ...headers,
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          if (!kIsWeb) 'Referer': uri.toString(),
+        })
+        ..body = jsonEncode(body);
+      final streamed = await _client.send(request).timeout(timeout);
+      final response = await http.Response.fromStream(streamed).timeout(timeout);
+      await _captureCookies(response);
+      return response;
+    } on TimeoutException {
+      throw const AuthApiException('Koneksi terlalu lama. Silakan coba lagi.');
+    } on http.ClientException {
+      throw const AuthApiException('Tidak dapat terhubung. Periksa koneksi kamu.');
+    }
+  }
+
+  Future<http.Response> authenticatedDelete(Uri uri) async {
+    final headers = await sessionHeaders();
+    try {
+      final request = http.Request('DELETE', uri)
+        ..followRedirects = false
+        ..headers.addAll({...headers, 'Accept': 'application/json', if (!kIsWeb) 'Referer': uri.toString()});
+      final streamed = await _client.send(request).timeout(timeout);
+      final response = await http.Response.fromStream(streamed).timeout(timeout);
+      await _captureCookies(response);
+      return response;
+    } on TimeoutException {
+      throw const AuthApiException('Koneksi terlalu lama. Silakan coba lagi.');
+    } on http.ClientException {
+      throw const AuthApiException('Tidak dapat terhubung. Periksa koneksi kamu.');
+    }
+  }
+
   /// Mengirim form Django dengan sesi dan CSRF bersama, termasuk nilai berulang.
   Future<http.Response> authenticatedPostForm(Uri uri, Map<String, List<String>> fields) async {
     final headers = await sessionHeaders();

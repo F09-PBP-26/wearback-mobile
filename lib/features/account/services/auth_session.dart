@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:wearback_mobile/core/network/authenticated_session.dart';
 import 'package:wearback_mobile/features/account/models/auth_user.dart';
 import 'package:wearback_mobile/features/account/services/auth_api_client.dart';
 
-class AuthSessionController extends ChangeNotifier {
+class AuthSessionController extends ChangeNotifier implements AuthenticatedSession {
   final AuthApiClient api;
   AuthUser? _user;
   bool _isLoading = false;
@@ -19,6 +21,8 @@ class AuthSessionController extends ChangeNotifier {
   bool get isBusy => _busyCount > 0;
   bool get initialized => _initialized;
   String? get restoreError => _restoreError;
+  @override
+  bool get isAuthenticated => _user != null;
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -136,6 +140,33 @@ class AuthSessionController extends ChangeNotifier {
   }
 
   Future<Map<String, String>> sessionHeaders() => api.sessionHeaders();
+
+  @override
+  Future<http.Response> get(Uri uri) async {
+    try {
+      return await api.authenticatedGet(uri);
+    } on AuthApiException catch (error) {
+      throw AuthenticatedRequestException(error.message, statusCode: error.statusCode);
+    }
+  }
+
+  @override
+  Future<http.Response> postJson(Uri uri, {required Map<String, dynamic> body}) async {
+    try {
+      return await api.authenticatedPostJson(uri, body: body);
+    } on AuthApiException catch (error) {
+      throw AuthenticatedRequestException(error.message, statusCode: error.statusCode);
+    }
+  }
+
+  @override
+  Future<http.Response> delete(Uri uri) async {
+    try {
+      return await api.authenticatedDelete(uri);
+    } on AuthApiException catch (error) {
+      throw AuthenticatedRequestException(error.message, statusCode: error.statusCode);
+    }
+  }
 
   Future<void> _runBusy(Future<void> Function() action) async {
     _busyCount++;

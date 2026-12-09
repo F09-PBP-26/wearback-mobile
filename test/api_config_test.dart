@@ -10,6 +10,7 @@ void main() {
       expect(ApiConfig.loginEndpoint.toString(), 'https://hudzaifah51-wearback.pws.cs.ui.ac.id/api/auth/login/');
       expect(ApiConfig.logoutEndpoint.toString(), 'https://hudzaifah51-wearback.pws.cs.ui.ac.id/api/auth/logout/');
       expect(ApiConfig.profileEndpoint.toString(), 'https://hudzaifah51-wearback.pws.cs.ui.ac.id/api/auth/profile/');
+      expect(ApiConfig.dropoffEndpoint.toString(), 'https://hudzaifah51-wearback.pws.cs.ui.ac.id/api/v1/dropoff/');
     });
 
     test('normalizes custom base URLs with or without trailing paths', () {

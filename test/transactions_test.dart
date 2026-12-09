@@ -396,6 +396,53 @@ void main() {
       );
     });
 
+    test(
+      'TransactionService.instaPayOrder saves dropoff when missing and submits demo payment with CSRF Referer',
+      () async {
+        final calls = <http.Request>[];
+        final service = TransactionService(
+          headersProvider: () => {'Cookie': 'sessionid=s; csrftoken=tok', 'X-CSRFToken': 'tok'},
+          client: MockClient((request) async {
+            calls.add(request);
+            if (request.url.path == '/api/v1/dropoff/') {
+              return http.Response(
+                jsonEncode([
+                  {'id': 1, 'name': 'Rumah', 'address': 'Jl. Mawar, Depok', 'latitude': -6.37, 'longitude': 106.83},
+                ]),
+                200,
+              );
+            }
+            if (request.url.path == '/dropoff/42/' || request.url.path == '/transactions/42/pay/') {
+              return http.Response('', 302, headers: {'location': '/dropoff/42/'});
+            }
+            return http.Response('not found', 404);
+          }),
+        );
+        addTearDown(service.close);
+
+        final order = Order(
+          pk: 42,
+          itemName: 'Jaket Denim',
+          itemCount: 1,
+          price: 150000,
+          status: OrderStatus.ongoing,
+          createdAt: DateTime(2026, 12, 9),
+        );
+        await service.instaPayOrder(order);
+
+        expect(calls.map((r) => '${r.method} ${r.url.path}'), [
+          'GET /api/v1/dropoff/',
+          'POST /dropoff/42/',
+          'POST /transactions/42/pay/',
+        ]);
+        expect(calls[1].headers['x-csrftoken'], 'tok');
+        expect(calls[1].headers['referer'], contains('/dropoff/42/'));
+        expect(calls[1].bodyFields['address'], 'Jl. Mawar, Depok');
+        expect(calls[2].headers['x-csrftoken'], 'tok');
+        expect(calls[2].headers['referer'], contains('/transactions/42/pay/'));
+      },
+    );
+
     test('CartController clears stale items on auth error/clear(), ignores missing id, and reloads on partial toggleSelectAll', () async {
       var patchCount = 0;
       var failFirstLoad = false;
