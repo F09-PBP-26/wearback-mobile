@@ -1,7 +1,7 @@
 class ApiConfig {
   ApiConfig._();
 
-  static const defaultBaseUrl = 'https://hudzaifah51-wearback.pws.cs.ui.ac.id';
+  static const defaultBaseUrl = 'http://127.0.0.1:8000/';
 
   static const baseUrl = String.fromEnvironment('WEARBACK_API_BASE_URL', defaultValue: defaultBaseUrl);
 
@@ -23,6 +23,8 @@ class ApiConfig {
 
   static Uri get listingsEndpoint => resolveEndpoint('/api/v1/listings/');
   static Uri get auctionsEndpoint => resolveEndpoint('/api/auctions/');
+  static Uri get cartEndpoint => resolveEndpoint('/api/v1/cart/');
+  static Uri get transactionsHistoryEndpoint => resolveEndpoint('/api/v1/transactions/history/');
 
   /// Note: Django reviews endpoint currently uses `/api/reviews/` (not `/api/v1/reviews/`).
   static Uri get reviewsEndpoint => resolveEndpoint('/api/reviews/');
