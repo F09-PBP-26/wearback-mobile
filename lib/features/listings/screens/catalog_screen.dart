@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:wearback_mobile/core/config/api_config.dart';
+import 'package:wearback_mobile/core/widgets/wearback_top_bar.dart';
 import 'package:wearback_mobile/features/listings/models/listing.dart';
 import 'package:wearback_mobile/features/listings/screens/listing_detail_screen.dart';
 import 'package:wearback_mobile/features/listings/screens/listing_form_screen.dart';
@@ -12,9 +13,6 @@ class _CatalogPalette {
   static const Color canvas = Color(0xFFFAEEE8);
   static const Color border = Color(0xFFE5EBE6);
   static const Color cardBorder = Color(0xFFE1E6DF);
-  static const Color searchFill = Color(0xFFE4EAE5);
-  static const Color searchBorder = Color(0xFFBFC7C1);
-  static const Color searchHint = Color(0xFF777675);
   static const Color primary = Color(0xFF28392F);
   static const Color ink = Color(0xFF263D30);
   static const Color muted = Color(0xFF69756B);
@@ -239,107 +237,44 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   Widget _buildHeader() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: _CatalogPalette.surface,
-        border: Border(bottom: BorderSide(color: _CatalogPalette.border)),
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              SvgPicture.asset(
-                'assets/img/brand.svg',
-                height: 28,
-                alignment: Alignment.centerLeft,
-                semanticsLabel: 'WearBack',
-              ),
-              const Spacer(),
-              if (widget.currentUserId != null)
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: FilledButton.icon(
-                    onPressed: _openCreateForm,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _CatalogPalette.primary,
-                      foregroundColor: Colors.white,
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                    ),
-                    icon: const Icon(Icons.add, size: 16),
-                    label: const Text('Jual'),
-                  ),
-                ),
-              IconButton(
-                tooltip: 'Muat ulang',
-                onPressed: _loading ? null : () => _load(_page),
+    return WearBackTopBar(
+      actions: [
+        if (widget.currentUserId != null)
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: FilledButton.icon(
+              onPressed: _openCreateForm,
+              style: FilledButton.styleFrom(
+                backgroundColor: _CatalogPalette.primary,
+                foregroundColor: Colors.white,
                 visualDensity: VisualDensity.compact,
-                color: _CatalogPalette.primary,
-                icon: const Icon(Icons.refresh, size: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            height: 40,
-            decoration: BoxDecoration(
-              color: _CatalogPalette.searchFill,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: _CatalogPalette.searchBorder),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    textInputAction: TextInputAction.search,
-                    onChanged: (_) => setState(() {}),
-                    onSubmitted: (_) => _submitSearch(),
-                    style: const TextStyle(color: _CatalogPalette.ink, fontSize: 13),
-                    decoration: const InputDecoration(
-                      hintText: 'Cari di WearBack',
-                      hintStyle: TextStyle(color: _CatalogPalette.searchHint, fontSize: 13),
-                      border: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.only(left: 14, right: 6, top: 10, bottom: 10),
-                    ),
-                  ),
-                ),
-                if (_searchController.text.isNotEmpty)
-                  IconButton(
-                    tooltip: 'Hapus pencarian',
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() {});
-                      _updateFilter(ListingFilter(category: _filter.category, condition: _filter.condition));
-                    },
-                    icon: const Icon(Icons.clear, size: 16, color: _CatalogPalette.muted),
-                  ),
-                IconButton(
-                  tooltip: 'Cari',
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.only(right: 6),
-                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                  onPressed: _submitSearch,
-                  icon: SvgPicture.asset(
-                    'assets/img/search.svg',
-                    width: 15,
-                    height: 15,
-                    colorFilter: const ColorFilter.mode(_CatalogPalette.ink, BlendMode.srcIn),
-                  ),
-                ),
-              ],
+              icon: const Icon(Icons.add, size: 16),
+              label: const Text('Jual'),
             ),
           ),
-        ],
-      ),
+        IconButton(
+          tooltip: 'Muat ulang',
+          onPressed: _loading ? null : () => _load(_page),
+          visualDensity: VisualDensity.compact,
+          color: _CatalogPalette.primary,
+          icon: const Icon(Icons.refresh, size: 20),
+        ),
+      ],
+      searchController: _searchController,
+      searchHint: 'Cari di WearBack',
+      onSearchChanged: (_) => setState(() {}),
+      onSearchSubmitted: (_) => _submitSearch(),
+      onSearchPressed: _submitSearch,
+      showSearchClear: _searchController.text.isNotEmpty,
+      onSearchClear: () {
+        _searchController.clear();
+        setState(() {});
+        _updateFilter(ListingFilter(category: _filter.category, condition: _filter.condition));
+      },
     );
   }
 

@@ -65,12 +65,15 @@ class _ModuleShellState extends State<ModuleShell> {
   late final TransactionService _transactionService;
   late final CartApiClient _cartClient;
   late final CartController _cartController;
+  int? _lastUserId;
+  int _ordersRefreshVersion = 0;
 
   @override
   void initState() {
     super.initState();
     _ownsSession = widget.authSession == null;
     _session = widget.authSession ?? AuthSessionController();
+    _lastUserId = _session.user?.id;
     _session.addListener(_onSessionChanged);
     _ownsCatalogClient = widget.catalogClient == null;
     _catalogClient =
@@ -99,6 +102,11 @@ class _ModuleShellState extends State<ModuleShell> {
   }
 
   void _onSessionChanged() {
+    final currentUserId = _session.user?.id;
+    if (currentUserId != _lastUserId) {
+      _lastUserId = currentUserId;
+      _cartController.clear();
+    }
     if (mounted) setState(() {});
   }
 
@@ -110,6 +118,11 @@ class _ModuleShellState extends State<ModuleShell> {
       post: (uri, fields) async {
         try {
           final response = await _session.api.authenticatedPostForm(uri, fields);
+          if (response.statusCode == 401 ||
+              response.statusCode == 403 ||
+              (response.statusCode >= 300 && response.statusCode < 400)) {
+            await _expireSession();
+          }
           return ReviewResponse(response.statusCode, utf8.decode(response.bodyBytes));
         } on AuthApiException catch (error) {
           throw ReviewFailure(error.message);
@@ -118,6 +131,11 @@ class _ModuleShellState extends State<ModuleShell> {
       get: (uri) async {
         try {
           final response = await _session.api.authenticatedGet(uri);
+          if (response.statusCode == 401 ||
+              response.statusCode == 403 ||
+              (response.statusCode >= 300 && response.statusCode < 400)) {
+            await _expireSession();
+          }
           return ReviewResponse(response.statusCode, utf8.decode(response.bodyBytes));
         } on AuthApiException catch (error) {
           throw ReviewFailure(error.message);
@@ -148,14 +166,26 @@ class _ModuleShellState extends State<ModuleShell> {
   void _openOrdersAfterCheckout(BuildContext checkoutContext) {
     Navigator.of(checkoutContext).popUntil((route) => route.isFirst);
     if (!mounted) return;
-    setState(() => _selectedTab = _NavTab.orders);
+    setState(() {
+      _selectedTab = _NavTab.orders;
+      _ordersRefreshVersion++;
+    });
   }
 
-  void _openCart() {
-    Navigator.push<void>(
+  Future<void> _openCart() async {
+    if (_session.user == null) {
+      final loggedIn = await _openLogin();
+      if (!loggedIn || _session.user == null || !mounted) return;
+    }
+    await Navigator.push<void>(
       context,
       MaterialPageRoute<void>(
-        builder: (_) => CartScreen(controller: _cartController, onCheckoutSuccess: _openOrdersAfterCheckout),
+        builder: (_) => CartScreen(
+          controller: _cartController,
+          onCheckoutSuccess: _openOrdersAfterCheckout,
+          onAuthenticate: _openLogin,
+          onAuthenticationExpired: _expireSession,
+        ),
       ),
     );
   }
@@ -184,7 +214,17 @@ class _ModuleShellState extends State<ModuleShell> {
       onAuthenticate: _openLogin,
       onAuthenticationExpired: _expireSession,
       onOpenCart: _openCart,
-      onAddToCart: (listingId, quantity) => _cartController.add(listingId, quantity: quantity),
+      onAddToCart: (listingId, quantity) async {
+        try {
+          await _cartController.add(listingId, quantity: quantity);
+        } on TransactionApiException catch (error) {
+          if (error.isAuthError) {
+            await _expireSession();
+            _cartController.clear();
+          }
+          rethrow;
+        }
+      },
     ),
     _NavTab.auction => AuctionBrowsingScreen(
       client: _auctionClient,
@@ -196,7 +236,10 @@ class _ModuleShellState extends State<ModuleShell> {
       service: _transactionService,
       cartClient: _cartClient,
       authenticated: _session.user != null,
+      refreshVersion: _ordersRefreshVersion,
       onAuthenticate: _openLogin,
+      onAuthenticationExpired: _expireSession,
+      onOpenCart: _openCart,
       onOpenDropoff: _openDropoff,
       onOpenReviews: _openReviews,
     ),

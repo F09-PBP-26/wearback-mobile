@@ -40,6 +40,25 @@ class _SellerAuctionsScreenState extends State<SellerAuctionsScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant SellerAuctionsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.authenticated != widget.authenticated) {
+      _authenticated = widget.authenticated;
+      if (_authenticated) {
+        _load();
+      } else {
+        setState(() {
+          _myBids = const [];
+          _sellerListings = const [];
+          _loading = false;
+          _error = null;
+          _processingBidId = null;
+        });
+      }
+    }
+  }
+
+  @override
   void dispose() {
     if (_ownsClient) _client.close();
     super.dispose();
@@ -72,7 +91,7 @@ class _SellerAuctionsScreenState extends State<SellerAuctionsScreen> {
       });
     } on AuctionApiException catch (error) {
       if (!mounted) return;
-      if (error.statusCode == 401 || error.statusCode == 403) {
+      if (error.isAuthError) {
         await widget.onAuthenticationExpired?.call();
         if (!mounted) return;
         setState(() {
@@ -106,7 +125,7 @@ class _SellerAuctionsScreenState extends State<SellerAuctionsScreen> {
     } on AuctionApiException catch (error) {
       if (!mounted) return;
       setState(() => _processingBidId = null);
-      if (error.statusCode == 401 || error.statusCode == 403) {
+      if (error.isAuthError) {
         await widget.onAuthenticationExpired?.call();
         if (!mounted) return;
         setState(() => _authenticated = false);

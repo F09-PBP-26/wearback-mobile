@@ -42,7 +42,7 @@ class CartSelectAllRow extends StatelessWidget {
   final bool? state;
   final int selectedCount;
   final int total;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

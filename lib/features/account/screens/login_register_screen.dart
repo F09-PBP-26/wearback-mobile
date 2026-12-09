@@ -158,17 +158,27 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
               const SizedBox(height: 20),
               ListenableBuilder(
                 listenable: widget.session,
-                builder: (context, _) => FilledButton(
-                  onPressed: widget.session.isBusy ? null : _submit,
-                  child: widget.session.isBusy
-                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text(title),
+                builder: (context, _) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton(
+                      onPressed: widget.session.isBusy ? null : _submit,
+                      child: widget.session.isBusy
+                          ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                          : Text(title),
+                    ),
+                    const SizedBox(height: 16),
+                    TextButton(
+                      onPressed: widget.session.isBusy
+                          ? null
+                          : () => setState(() {
+                              _register = !_register;
+                              _error = null;
+                            }),
+                      child: Text(_register ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: widget.session.isBusy ? null : () => setState(() => _register = !_register),
-                child: Text(_register ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'),
               ),
             ],
           ),
@@ -181,7 +191,7 @@ class _LoginRegisterScreenState extends State<LoginRegisterScreen> {
 
   String? _emailValidator(String? value) {
     final email = (value ?? '').trim();
-    if (email.isEmpty) return 'Email wajib diisi.';
+    if (email.isEmpty) return _register ? 'Email wajib diisi.' : 'Email atau username wajib diisi.';
     if (_register && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
       return 'Masukkan alamat email yang valid.';
     }

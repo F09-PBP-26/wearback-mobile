@@ -57,8 +57,32 @@ class _CountdownState extends State<_Countdown> {
   @override
   void initState() {
     super.initState();
+    _syncTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _Countdown oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.deadline != widget.deadline) {
+      _syncTimer();
+    }
+  }
+
+  void _syncTimer() {
+    _timer?.cancel();
+    _timer = null;
+    final deadline = widget.deadline;
+    if (deadline == null || !deadline.isAfter(DateTime.now())) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+      if (!mounted) {
+        _timer?.cancel();
+        return;
+      }
+      if (!deadline.isAfter(DateTime.now())) {
+        _timer?.cancel();
+        _timer = null;
+      }
+      setState(() {});
     });
   }
 

@@ -257,6 +257,8 @@ class DropoffService {
       throw const DropoffLocationException('Server peta tidak mengirimkan data lokasi yang valid.');
     } on TypeError {
       throw const DropoffLocationException('Format data lokasi dari server tidak sesuai.');
+    } catch (_) {
+      throw const DropoffLocationException('Terjadi kesalahan saat mencari lokasi drop-off.');
     }
   }
 }
