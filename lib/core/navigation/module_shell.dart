@@ -152,7 +152,15 @@ class _ModuleShellState extends State<ModuleShell> {
   }
 
   Widget _screenFor(_NavTab tab) => switch (tab) {
-    _NavTab.catalog => CatalogScreen(client: _catalogClient, currentUserId: widget.currentUserId ?? _session.user?.id),
+    _NavTab.catalog => CatalogScreen(
+      client: _catalogClient,
+      currentUserId: widget.currentUserId ?? _session.user?.id,
+      currentUserIdProvider: () => widget.currentUserId ?? _session.user?.id,
+      defaultLocation: _session.user?.location,
+      defaultContactEmail: _session.user?.email,
+      onAuthenticate: _openLogin,
+      onAuthenticationExpired: _expireSession,
+    ),
     _NavTab.auction => AuctionBrowsingScreen(
       client: _auctionClient,
       authenticated: _session.user != null,

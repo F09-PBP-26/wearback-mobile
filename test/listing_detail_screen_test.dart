@@ -247,4 +247,90 @@ void main() {
     await tester.pump();
     expect(find.text('2 × Jaket Denim ditambahkan ke keranjang.'), findsOneWidget);
   });
+
+  testWidgets('guest can sign in from contact prompt to reveal contact and owner actions', (tester) async {
+    int? signedInUserId;
+    final client = ListingApiClient(
+      listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
+      client: MockClient((_) async {
+        return http.Response(
+          jsonEncode(
+            detailJson(
+              id: 5,
+              includeContactEmail: signedInUserId != null,
+              contactEmail: signedInUserId != null ? 'alya@example.com' : null,
+            ),
+          ),
+          200,
+        );
+      }),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListingDetailScreen(
+          listingId: 5,
+          client: client,
+          currentUserId: signedInUserId,
+          currentUserIdProvider: () => signedInUserId,
+          onAuthenticate: () async {
+            signedInUserId = 3;
+            return true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Edit listing'), findsNothing);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(find.text('Login untuk melihat kontak penjual.'), findsOneWidget);
+    expect(find.text('Masuk'), findsOneWidget);
+
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Edit listing'), findsOneWidget);
+    expect(find.byTooltip('Hapus listing'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(find.text('alya@example.com'), findsOneWidget);
+  });
+
+  testWidgets('expires session and hides owner actions when delete returns 403 auth error', (tester) async {
+    var expiredCount = 0;
+    final client = ListingApiClient(
+      listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
+      client: MockClient((request) async {
+        if (request.method == 'GET') {
+          return http.Response(jsonEncode(detailJson(id: 5)), 200);
+        }
+        return http.Response(jsonEncode({'detail': 'Authentication credentials were not provided.'}), 403);
+      }),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListingDetailScreen(
+          listingId: 5,
+          client: client,
+          currentUserId: 3,
+          onAuthenticationExpired: () async => expiredCount++,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Hapus listing'), findsOneWidget);
+    await tester.tap(find.byTooltip('Hapus listing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus'));
+    await tester.pumpAndSettle();
+
+    expect(expiredCount, 1);
+    expect(find.byTooltip('Edit listing'), findsNothing);
+    expect(find.byTooltip('Hapus listing'), findsNothing);
+    expect(find.text('Sesi login tidak valid atau telah berakhir. Silakan masuk kembali.'), findsOneWidget);
+  });
 }

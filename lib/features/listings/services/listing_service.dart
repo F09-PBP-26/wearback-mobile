@@ -12,8 +12,9 @@ class ListingApiException implements Exception {
   final String message;
   final int? statusCode;
   final Map<String, List<String>> fieldErrors;
+  final bool isAuthError;
 
-  const ListingApiException(this.message, {this.statusCode, this.fieldErrors = const {}});
+  const ListingApiException(this.message, {this.statusCode, this.fieldErrors = const {}, this.isAuthError = false});
 
   @override
   String toString() => message;
@@ -98,11 +99,12 @@ class ListingApiClient {
           ...requestHeaders,
           'Accept': 'application/json',
           if (body != null) 'Content-Type': 'application/json',
+          if (!kIsWeb && method != 'GET') 'Referer': uri.toString(),
         });
       if (body != null) request.body = jsonEncode(body);
 
       final streamed = await _client.send(request).timeout(timeout);
-      final response = await http.Response.fromStream(streamed);
+      final response = await http.Response.fromStream(streamed).timeout(timeout);
 
       if (response.statusCode != expectedStatus) {
         throw _responseError(response);
@@ -122,8 +124,9 @@ class ListingApiClient {
 
   ListingApiException _responseError(http.Response response) {
     final status = response.statusCode;
+    const authExpiredMessage = 'Sesi login tidak valid atau telah berakhir. Silakan masuk kembali.';
     final fallback = switch (status) {
-      401 || 403 => 'Silakan login untuk mengelola listing.',
+      401 || 403 => authExpiredMessage,
       404 => 'Listing tidak ditemukan atau tidak dapat diakses.',
       409 => 'Listing tidak dapat diubah saat ini.',
       _ => 'Permintaan listing gagal. Coba lagi.',
@@ -131,6 +134,17 @@ class ListingApiClient {
     try {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
       if (data is Map<String, dynamic>) {
+        final detail = data['detail']?.toString();
+        if (status == 401) {
+          return ListingApiException(authExpiredMessage, statusCode: status, isAuthError: true);
+        }
+        if (status == 403) {
+          final isPermissionOnly = detail != null && detail.toLowerCase().contains('permission');
+          if (isPermissionOnly) {
+            return ListingApiException('Kamu tidak memiliki izin untuk mengelola listing ini.', statusCode: status);
+          }
+          return ListingApiException(authExpiredMessage, statusCode: status, isAuthError: true);
+        }
         final errors = <String, List<String>>{};
         for (final entry in data.entries) {
           if (entry.key == 'detail') continue;
@@ -140,11 +154,11 @@ class ListingApiClient {
             errors[entry.key] = [entry.value.toString()];
           }
         }
-        return ListingApiException(data['detail']?.toString() ?? fallback, statusCode: status, fieldErrors: errors);
+        return ListingApiException(detail ?? fallback, statusCode: status, fieldErrors: errors);
       }
     } on FormatException {
       // A redirect or an HTML error page is not a successful JSON response.
     }
-    return ListingApiException(fallback, statusCode: status);
+    return ListingApiException(fallback, statusCode: status, isAuthError: status == 401 || status == 403);
   }
 }
