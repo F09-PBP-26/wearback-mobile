@@ -127,7 +127,9 @@ void main() {
     expect(find.text('Jl. Anggrek, Depok'), findsNWidgets(2));
     expect(find.text('Koordinat: -6.175100, 106.865000'), findsOneWidget);
     final tileLayer = tester.widget<TileLayer>(find.byType(TileLayer));
-    expect(tileLayer.urlTemplate, 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png');
+    expect(tileLayer.urlTemplate, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+    expect(tileLayer.tileProvider.headers['User-Agent'], contains('WearBackMobile/1.0'));
+    expect(tileLayer.tileProvider.headers['Referer'], isNotEmpty);
   });
 
   testWidgets('selects nearby drop-off, saves to Django, and deletes a saved location', (tester) async {
