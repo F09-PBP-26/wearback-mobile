@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:wearback_mobile/core/widgets/wearback_top_bar.dart';
 import 'package:wearback_mobile/features/account/models/auth_user.dart';
 import 'package:wearback_mobile/features/account/screens/login_register_screen.dart';
 import 'package:wearback_mobile/features/account/services/auth_api_client.dart';
@@ -37,36 +37,27 @@ class AccountScreen extends StatelessWidget {
   }
 
   Widget _header(BuildContext context) {
-    return Container(
-      height: 62,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: _AccountColors.border)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          SvgPicture.asset('assets/img/brand.svg', width: 112, height: 36, fit: BoxFit.contain),
-          if (session.user != null)
-            OutlinedButton(
-              onPressed: onEditProfile,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: _AccountColors.ink,
-                side: const BorderSide(color: _AccountColors.border),
-                padding: const EdgeInsets.symmetric(horizontal: 13),
-                minimumSize: const Size(0, 34),
-                visualDensity: VisualDensity.compact,
-              ),
-              child: const Text('Edit profil', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-            )
-          else
-            TextButton(
-              onPressed: session.isLoading ? null : () => _openAuth(context, register: false),
-              child: const Text('Masuk'),
+    return WearBackTopBar(
+      actions: [
+        if (session.user != null)
+          OutlinedButton(
+            onPressed: onEditProfile,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _AccountColors.ink,
+              side: const BorderSide(color: _AccountColors.border),
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              minimumSize: const Size(0, 34),
+              visualDensity: VisualDensity.compact,
             ),
-        ],
-      ),
+            child: const Text('Edit profil', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          )
+        else
+          TextButton(
+            onPressed: session.isLoading ? null : () => _openAuth(context, register: false),
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            child: const Text('Masuk'),
+          ),
+      ],
     );
   }
 
