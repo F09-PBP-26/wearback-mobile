@@ -24,8 +24,22 @@ class _CatalogPalette {
 class CatalogScreen extends StatefulWidget {
   final ListingApiClient? client;
   final int? currentUserId;
+  final int? Function()? currentUserIdProvider;
+  final String? defaultLocation;
+  final String? defaultContactEmail;
+  final Future<bool> Function()? onAuthenticate;
+  final Future<void> Function()? onAuthenticationExpired;
 
-  const CatalogScreen({super.key, this.client, this.currentUserId});
+  const CatalogScreen({
+    super.key,
+    this.client,
+    this.currentUserId,
+    this.currentUserIdProvider,
+    this.defaultLocation,
+    this.defaultContactEmail,
+    this.onAuthenticate,
+    this.onAuthenticationExpired,
+  });
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -48,6 +62,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
     _ownsClient = widget.client == null;
     _client = widget.client ?? ListingApiClient(listEndpoint: ApiConfig.listingsEndpoint);
     _load(1);
+  }
+
+  @override
+  void didUpdateWidget(covariant CatalogScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentUserId != widget.currentUserId) {
+      _load(_page);
+    }
   }
 
   @override
@@ -107,7 +129,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
   Future<void> _openCreateForm() async {
     final created = await Navigator.push<Listing>(
       context,
-      MaterialPageRoute<Listing>(builder: (_) => ListingFormScreen(client: _client)),
+      MaterialPageRoute<Listing>(
+        builder: (_) => ListingFormScreen(
+          client: _client,
+          initialLocation: widget.defaultLocation,
+          initialContactEmail: widget.defaultContactEmail,
+          onAuthenticate: widget.onAuthenticate,
+          onAuthenticationExpired: widget.onAuthenticationExpired,
+        ),
+      ),
     );
     if (!mounted || created == null) return;
     await _load(1);
@@ -121,6 +151,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
           listingId: listing.id,
           client: _client,
           currentUserId: widget.currentUserId,
+          currentUserIdProvider: widget.currentUserIdProvider,
+          onAuthenticate: widget.onAuthenticate,
+          onAuthenticationExpired: widget.onAuthenticationExpired,
           onChanged: () => _load(_page),
         ),
       ),

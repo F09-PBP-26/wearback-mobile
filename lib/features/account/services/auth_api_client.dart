@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:wearback_mobile/core/config/api_config.dart';
+import 'package:wearback_mobile/core/config/api_http_client.dart';
 import 'package:wearback_mobile/features/account/models/auth_user.dart';
 
 abstract interface class SessionCookieStore {
@@ -43,19 +45,33 @@ class AuthApiClient {
   Future<void>? _cookiesLoaded;
 
   AuthApiClient({http.Client? client, SessionCookieStore? cookieStore, this.timeout = const Duration(seconds: 15)})
-    : _client = client ?? http.Client(),
+    : _client = client ?? createApiHttpClient(),
       _cookieStore = cookieStore ?? MemorySessionCookieStore();
 
   void close() => _client.close();
 
   Future<AuthUser> login({required String email, required String password}) async {
+    await clearSession();
     final data = await _sendJson(
       'POST',
       ApiConfig.loginEndpoint,
       body: {'email': email.trim(), 'password': password},
       expectedStatus: 200,
     );
-    return _parseUser(data);
+    _parseUser(data);
+    await _loadCookies();
+    if (!kIsWeb && !_cookies.containsKey('sessionid')) {
+      throw const AuthApiException('Login berhasil, tetapi sesi belum terbentuk. Silakan coba masuk kembali.');
+    }
+    try {
+      return await fetchProfile();
+    } on AuthApiException catch (error) {
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        await clearSession();
+        throw const AuthApiException('Sesi login tidak valid. Silakan masuk kembali.', statusCode: 401);
+      }
+      rethrow;
+    }
   }
 
   Future<void> register({
@@ -86,7 +102,7 @@ class AuthApiClient {
 
   Future<AuthUser?> restoreProfile() async {
     await _loadCookies();
-    if (!_cookies.containsKey('sessionid')) return null;
+    if (!kIsWeb && !_cookies.containsKey('sessionid')) return null;
     return fetchProfile();
   }
 
@@ -128,7 +144,7 @@ class AuthApiClient {
     await _loadCookies();
     final cookieHeader = _cookies.entries.map((entry) => '${entry.key}=${entry.value}').join('; ');
     final csrfToken = _cookies['csrftoken'];
-    return {if (cookieHeader.isNotEmpty) 'Cookie': cookieHeader, 'X-CSRFToken': ?csrfToken};
+    return {if (!kIsWeb && cookieHeader.isNotEmpty) 'Cookie': cookieHeader, 'X-CSRFToken': ?csrfToken};
   }
 
   Future<http.Response> authenticatedGet(Uri uri) async {
@@ -139,6 +155,41 @@ class AuthApiClient {
       return response;
     } on TimeoutException {
       throw const AuthApiException('Koneksi terlalu lama. Silakan coba lagi.');
+    } on http.ClientException {
+      throw const AuthApiException('Tidak dapat terhubung. Periksa koneksi kamu.');
+    }
+  }
+
+  /// Mengirim form Django dengan sesi dan CSRF bersama, termasuk nilai berulang.
+  Future<http.Response> authenticatedPostForm(Uri uri, Map<String, List<String>> fields) async {
+    final headers = await sessionHeaders();
+    try {
+      final request = http.Request('POST', uri)
+        ..followRedirects = false
+        ..headers.addAll({
+          ...headers,
+          'Accept': 'application/json',
+          'Content-Type': 'application/x-www-form-urlencoded; charset=utf-8',
+          'X-Requested-With': 'XMLHttpRequest',
+          'Referer': uri.toString(),
+        })
+        ..body = fields.entries
+            .expand(
+              (entry) => entry.value.map(
+                (value) => '${Uri.encodeQueryComponent(entry.key)}=${Uri.encodeQueryComponent(value)}',
+              ),
+            )
+            .join('&');
+      final response = await (() async {
+        final streamed = await _client.send(request);
+        return http.Response.fromStream(streamed);
+      })().timeout(timeout);
+      await _captureCookies(response);
+      return response;
+    } on TimeoutException {
+      throw const AuthApiException(
+        'Koneksi terlalu lama. Muat ulang daftar untuk memeriksa hasil sebelum mencoba lagi.',
+      );
     } on http.ClientException {
       throw const AuthApiException('Tidak dapat terhubung. Periksa koneksi kamu.');
     }
@@ -172,7 +223,9 @@ class AuthApiClient {
       await _captureCookies(response);
       if (response.statusCode != expectedStatus) throw _responseError(response);
       try {
-        return jsonDecode(utf8.decode(response.bodyBytes));
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        await _captureCsrfToken(data);
+        return data;
       } on FormatException {
         throw const AuthApiException('Server tidak mengirimkan data akun yang valid.');
       }
@@ -200,7 +253,14 @@ class AuthApiClient {
       if (data is Map<String, dynamic>) {
         final errors = _fieldErrors(data['errors'] ?? data);
         final message = data['message']?.toString() ?? data['detail']?.toString();
-        return AuthApiException(message ?? _firstError(errors) ?? fallback, statusCode: status, fieldErrors: errors);
+        final safeMessage = message == 'Authentication credentials were not provided.'
+            ? 'Sesi login tidak valid atau telah berakhir. Silakan masuk kembali.'
+            : message;
+        return AuthApiException(
+          safeMessage ?? _firstError(errors) ?? fallback,
+          statusCode: status,
+          fieldErrors: errors,
+        );
       }
     } on FormatException {
       // HTML error pages and redirects are not useful validation responses.
@@ -264,5 +324,14 @@ class AuthApiClient {
       final cookieHeader = _cookies.entries.map((entry) => '${entry.key}=${entry.value}').join('; ');
       await _cookieStore.write(cookieHeader);
     }
+  }
+
+  Future<void> _captureCsrfToken(dynamic data) async {
+    if (data is! Map<String, dynamic>) return;
+    final token = data['csrf_token'];
+    if (token is! String || token.isEmpty) return;
+    _cookies['csrftoken'] = token;
+    final cookieHeader = _cookies.entries.map((entry) => '${entry.key}=${entry.value}').join('; ');
+    await _cookieStore.write(cookieHeader);
   }
 }

@@ -88,7 +88,7 @@ class AccountScreen extends StatelessWidget {
         _menuCard([
           _MenuEntry(Icons.storefront_outlined, 'Dashboard penjual', 'Kelola listing dan pengiriman', onOpenCatalog),
           _MenuEntry(Icons.gavel_outlined, 'Lelang saya', 'Lihat aktivitas lelang', onOpenAuctions),
-          _MenuEntry(Icons.star_outline, 'Ulasan & Rating', 'Baca ulasan dan rating penjual', onOpenReviews),
+          _MenuEntry(Icons.star_outline, 'Ulasan & Rating', 'Tulis dan kelola ulasan pembelianmu', onOpenReviews),
           _MenuEntry(Icons.location_on_outlined, 'Lokasi drop-off', 'Temukan titik drop-off terdekat', onOpenDropoff),
         ]),
         const SizedBox(height: 16),

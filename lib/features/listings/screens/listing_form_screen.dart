@@ -5,8 +5,20 @@ import 'package:wearback_mobile/features/listings/services/listing_service.dart'
 class ListingFormScreen extends StatefulWidget {
   final ListingApiClient client;
   final Listing? listing;
+  final String? initialLocation;
+  final String? initialContactEmail;
+  final Future<bool> Function()? onAuthenticate;
+  final Future<void> Function()? onAuthenticationExpired;
 
-  const ListingFormScreen({super.key, required this.client, this.listing});
+  const ListingFormScreen({
+    super.key,
+    required this.client,
+    this.listing,
+    this.initialLocation,
+    this.initialContactEmail,
+    this.onAuthenticate,
+    this.onAuthenticationExpired,
+  });
 
   @override
   State<ListingFormScreen> createState() => _ListingFormScreenState();
@@ -18,6 +30,7 @@ class _ListingFormScreenState extends State<ListingFormScreen> {
   String? _category;
   String? _condition;
   bool _submitting = false;
+  bool _authExpired = false;
   String? _serverError;
   Map<String, String> _fieldErrors = {};
 
@@ -37,8 +50,8 @@ class _ListingFormScreenState extends State<ListingFormScreen> {
       'brand': TextEditingController(text: l?.brand ?? ''),
       'material': TextEditingController(text: l?.material ?? ''),
       'style': TextEditingController(text: l?.style ?? ''),
-      'location': TextEditingController(text: l?.location ?? ''),
-      'contact_email': TextEditingController(text: l?.contactEmail ?? ''),
+      'location': TextEditingController(text: l?.location ?? widget.initialLocation ?? ''),
+      'contact_email': TextEditingController(text: l?.contactEmail ?? widget.initialContactEmail ?? ''),
     };
     _category = l != null && ListingFilter.categories.any((c) => c.value == l.category) ? l.category : null;
     _condition = l != null && ListingFilter.conditions.any((c) => c.value == l.condition) ? l.condition : null;
@@ -60,8 +73,20 @@ class _ListingFormScreenState extends State<ListingFormScreen> {
     }
   }
 
+  Future<void> _handleReauthenticate() async {
+    final authenticate = widget.onAuthenticate;
+    if (authenticate == null) return;
+    final signedIn = await authenticate();
+    if (!mounted || !signedIn) return;
+    setState(() {
+      _authExpired = false;
+      _serverError = null;
+    });
+  }
+
   Future<void> _submit() async {
     setState(() {
+      _authExpired = false;
       _serverError = null;
       _fieldErrors = {};
     });
@@ -92,6 +117,16 @@ class _ListingFormScreenState extends State<ListingFormScreen> {
       Navigator.pop(context, saved);
     } on ListingApiException catch (error) {
       if (!mounted) return;
+      if (error.isAuthError) {
+        await widget.onAuthenticationExpired?.call();
+        if (!mounted) return;
+        setState(() {
+          _authExpired = true;
+          _serverError = error.message;
+          _submitting = false;
+        });
+        return;
+      }
       final mapped = <String, String>{};
       for (final entry in error.fieldErrors.entries) {
         if (entry.value.isNotEmpty) mapped[entry.key] = entry.value.first;
@@ -129,7 +164,15 @@ class _ListingFormScreenState extends State<ListingFormScreen> {
                     content: Text(_serverError!),
                     backgroundColor: theme.colorScheme.errorContainer,
                     actions: [
-                      TextButton(onPressed: () => setState(() => _serverError = null), child: const Text('Tutup')),
+                      if (_authExpired && widget.onAuthenticate != null)
+                        TextButton(onPressed: _handleReauthenticate, child: const Text('Masuk')),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _serverError = null;
+                          _authExpired = false;
+                        }),
+                        child: const Text('Tutup'),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),

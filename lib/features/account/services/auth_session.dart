@@ -80,8 +80,24 @@ class AuthSessionController extends ChangeNotifier {
     required String location,
   }) async {
     await _runBusy(() async {
-      _user = await api.updateProfile(email: email, firstName: firstName, lastName: lastName, location: location);
+      try {
+        _user = await api.updateProfile(email: email, firstName: firstName, lastName: lastName, location: location);
+      } on AuthApiException catch (error) {
+        if (error.statusCode == 401 || error.statusCode == 403) {
+          await expireSession();
+          throw const AuthApiException('Sesi login tidak valid atau telah berakhir. Silakan masuk kembali.');
+        }
+        rethrow;
+      }
     });
+  }
+
+  Future<void> expireSession() async {
+    await api.clearSession();
+    _user = null;
+    _restoreError = null;
+    _initialized = true;
+    notifyListeners();
   }
 
   Future<void> logout() async {

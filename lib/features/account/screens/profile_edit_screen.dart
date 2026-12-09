@@ -69,7 +69,14 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 MaterialBanner(
                   content: Text(_error!),
                   backgroundColor: Theme.of(context).colorScheme.errorContainer,
-                  actions: [TextButton(onPressed: () => setState(() => _error = null), child: const Text('Tutup'))],
+                  actions: [
+                    TextButton(
+                      onPressed: widget.session.user == null
+                          ? () => Navigator.pop(context)
+                          : () => setState(() => _error = null),
+                      child: Text(widget.session.user == null ? 'Kembali ke akun' : 'Tutup'),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
               ],
