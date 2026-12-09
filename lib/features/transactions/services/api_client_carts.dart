@@ -147,6 +147,19 @@ class CartApiClient {
         final raw = decoded['error']?.toString() ?? decoded['detail']?.toString() ?? decoded['message']?.toString();
         if (raw != null && raw.trim().isNotEmpty) {
           detail = raw.trim();
+        } else {
+          final errorsSource = decoded['errors'] is Map<String, dynamic>
+              ? decoded['errors'] as Map<String, dynamic>
+              : decoded;
+          for (final entry in errorsSource.entries) {
+            if (entry.key == 'status') continue;
+            final value = entry.value;
+            final candidate = value is List && value.isNotEmpty ? value.first?.toString() : value?.toString();
+            if (candidate != null && candidate.trim().isNotEmpty) {
+              detail = candidate.trim();
+              break;
+            }
+          }
         }
       }
     } on FormatException {

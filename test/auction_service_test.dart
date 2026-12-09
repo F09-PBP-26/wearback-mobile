@@ -178,6 +178,31 @@ void main() {
       client: MockClient((_) async => http.Response('<html>Login</html>', 200)),
     );
     await expectLater(htmlClient.fetchAuction(7), throwsA(isA<AuctionApiException>()));
+
+    final nestedErrorsClient = AuctionApiClient(
+      endpoint: Uri.parse(endpoint),
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'status': false,
+            'errors': {
+              'amount': ['Nominal tawaran tidak valid.'],
+            },
+          }),
+          400,
+        ),
+      ),
+    );
+    addTearDown(nestedErrorsClient.close);
+    await expectLater(
+      nestedErrorsClient.submitBid(7, '0'),
+      throwsA(
+        isA<AuctionApiException>()
+            .having((error) => error.statusCode, 'status', 400)
+            .having((error) => error.message, 'message', 'Nominal tawaran tidak valid.')
+            .having((error) => error.fieldErrors['amount'], 'amount errors', ['Nominal tawaran tidak valid.']),
+      ),
+    );
   });
 
   test('sends Referer on mutating requests and distinguishes business 403 from auth 403', () async {
