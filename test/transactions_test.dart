@@ -347,6 +347,27 @@ void main() {
               .having((e) => e.message, 'message', 'Tidak bisa membeli barang sendiri.'),
         ),
       );
+
+      final fieldErrorClient = CartApiClient(
+        endpoint: Uri.parse('https://example.test/api/v1/cart/'),
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({
+              'cart_item_ids': ['This list may not be empty.'],
+            }),
+            400,
+          ),
+        ),
+      );
+      addTearDown(fieldErrorClient.close);
+      await expectLater(
+        fieldErrorClient.checkout(cartItemIds: const []),
+        throwsA(
+          isA<TransactionApiException>()
+              .having((e) => e.statusCode, 'statusCode', 400)
+              .having((e) => e.message, 'message', 'This list may not be empty.'),
+        ),
+      );
     });
 
     test('TransactionService preserves business 403 message and marks 401/302/CSRF 403 as auth error', () async {

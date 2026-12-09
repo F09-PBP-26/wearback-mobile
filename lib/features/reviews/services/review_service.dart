@@ -66,7 +66,7 @@ class ReviewService {
     final data = jsonDecode(response.body) as List;
     return data
         .map((item) => ReviewOrder.fromJson(Map<String, dynamic>.from(item as Map)))
-        .where((order) => order.status.toLowerCase() == 'completed')
+        .where((order) => order.status.toLowerCase() == 'completed' && order.hasLinkedListing)
         .toList();
   });
 

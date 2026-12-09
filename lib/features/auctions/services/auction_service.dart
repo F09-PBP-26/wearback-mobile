@@ -238,9 +238,10 @@ class AuctionApiClient {
           }
           return const AuctionApiException(authFallback, statusCode: 403, isAuthError: true);
         }
+        final errorsSource = data['errors'] is Map<String, dynamic> ? data['errors'] as Map<String, dynamic> : data;
         final errors = <String, List<String>>{};
-        for (final entry in data.entries) {
-          if (entry.key == 'status') continue;
+        for (final entry in errorsSource.entries) {
+          if (entry.key == 'status' || entry.key == 'message' || entry.key == 'detail') continue;
           final values = entry.value is List ? entry.value as List : [entry.value];
           errors[entry.key] = values.map((value) => value.toString()).toList();
         }
