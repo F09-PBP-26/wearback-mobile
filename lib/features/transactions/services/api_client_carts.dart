@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:wearback_mobile/core/config/api_config.dart';
 import 'package:wearback_mobile/core/config/api_http_client.dart';
@@ -17,16 +18,20 @@ class CartApiClient {
   final TransactionHeadersProvider? headersProvider;
   final Duration timeout;
 
-  Future<Map<String, String>> _headers({bool hasBody = false}) async {
+  Future<Map<String, String>> _headers(String method, Uri uri, {bool hasBody = false}) async {
+    final authHeaders = await headersProvider?.call() ?? const <String, String>{};
+    final requestHeaders = Map<String, String>.of(authHeaders);
+    if (kIsWeb) requestHeaders.remove('Cookie');
     return {
+      ...requestHeaders,
       'Accept': 'application/json',
       if (hasBody) 'Content-Type': 'application/json',
-      ...?await headersProvider?.call(),
+      if (!kIsWeb && method != 'GET') 'Referer': uri.toString(),
     };
   }
 
   Future<http.Response> _send(String method, Uri uri, {Map<String, dynamic>? body}) async {
-    final headers = await _headers(hasBody: body != null);
+    final headers = await _headers(method, uri, hasBody: body != null);
     try {
       final request = http.Request(method, uri)
         ..followRedirects = false
@@ -35,7 +40,7 @@ class CartApiClient {
         request.body = jsonEncode(body);
       }
       final streamed = await _client.send(request).timeout(timeout);
-      return await http.Response.fromStream(streamed);
+      return await http.Response.fromStream(streamed).timeout(timeout);
     } on TimeoutException {
       throw const TransactionApiException('Koneksi terlalu lama. Silakan coba lagi.');
     } on http.ClientException {

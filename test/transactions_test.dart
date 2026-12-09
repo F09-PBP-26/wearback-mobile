@@ -183,6 +183,38 @@ void main() {
       expect(controller.hasSelection, isTrue);
       expect(controller.total, 50000);
     });
+
+    test('addToCart sends Cookie, X-CSRFToken, and Referer headers on POST', () async {
+      late http.Request capturedRequest;
+      final api = CartApiClient(
+        endpoint: Uri.parse('https://example.test/api/v1/cart/'),
+        headersProvider: () => {'Cookie': 'sessionid=sess123; csrftoken=csrf456', 'X-CSRFToken': 'csrf456'},
+        client: MockClient((request) async {
+          capturedRequest = request;
+          return http.Response(
+            jsonEncode({
+              'id': 11,
+              'listing_id': 42,
+              'listing_name': 'Jaket Denim',
+              'listing_price': '120000',
+              'listing_stock': 3,
+              'quantity': 1,
+              'selected': true,
+            }),
+            201,
+          );
+        }),
+      );
+      addTearDown(api.close);
+
+      final item = await api.addToCart(listingId: 42, quantity: 1);
+      expect(item.listingId, 42);
+      expect(capturedRequest.method, 'POST');
+      expect(capturedRequest.url.toString(), 'https://example.test/api/v1/cart/add/42/');
+      expect(capturedRequest.headers['Cookie'], 'sessionid=sess123; csrftoken=csrf456');
+      expect(capturedRequest.headers['X-CSRFToken'], 'csrf456');
+      expect(capturedRequest.headers['Referer'], 'https://example.test/api/v1/cart/add/42/');
+    });
   });
 
   group('Screens', () {
