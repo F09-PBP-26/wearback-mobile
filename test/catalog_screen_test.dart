@@ -293,4 +293,59 @@ void main() {
     expect(find.text('Good'), findsNWidgets(2));
     expect(find.text('Tidak tersedia'), findsOneWidget);
   });
+
+  testWidgets('reloads catalog when currentUserId changes and pre-fills seller defaults on create', (tester) async {
+    var fetches = 0;
+    final client = ListingApiClient(
+      listEndpoint: Uri.parse('https://example.test/api/v1/listings/'),
+      client: MockClient((_) async {
+        fetches++;
+        return http.Response(
+          jsonEncode({
+            'count': 1,
+            'next': null,
+            'previous': null,
+            'results': [listingJson(1, 'Jaket Denim', '150000.00')],
+          }),
+          200,
+        );
+      }),
+    );
+
+    int? userId;
+    late StateSetter rebuildHost;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            rebuildHost = setState;
+            return Scaffold(
+              body: CatalogScreen(
+                client: client,
+                currentUserId: userId,
+                defaultLocation: userId != null ? 'Depok' : null,
+                defaultContactEmail: userId != null ? 'alya@example.com' : null,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(fetches, 1);
+    expect(find.text('Jual'), findsNothing);
+
+    rebuildHost(() => userId = 3);
+    await tester.pumpAndSettle();
+    expect(fetches, 2);
+    expect(find.text('Jual'), findsOneWidget);
+
+    await tester.tap(find.text('Jual'));
+    await tester.pumpAndSettle();
+
+    final emailField = find.widgetWithText(TextFormField, 'Email kontak');
+    await tester.scrollUntilVisible(emailField, 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Depok'), findsOneWidget);
+    expect(find.text('alya@example.com'), findsOneWidget);
+  });
 }

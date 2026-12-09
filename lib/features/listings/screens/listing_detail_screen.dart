@@ -21,9 +21,21 @@ class ListingDetailScreen extends StatefulWidget {
   final int listingId;
   final ListingApiClient? client;
   final int? currentUserId;
+  final int? Function()? currentUserIdProvider;
+  final Future<bool> Function()? onAuthenticate;
+  final Future<void> Function()? onAuthenticationExpired;
   final VoidCallback? onChanged;
 
-  const ListingDetailScreen({super.key, required this.listingId, this.client, this.currentUserId, this.onChanged});
+  const ListingDetailScreen({
+    super.key,
+    required this.listingId,
+    this.client,
+    this.currentUserId,
+    this.currentUserIdProvider,
+    this.onAuthenticate,
+    this.onAuthenticationExpired,
+    this.onChanged,
+  });
 
   @override
   State<ListingDetailScreen> createState() => _ListingDetailScreenState();
@@ -32,6 +44,7 @@ class ListingDetailScreen extends StatefulWidget {
 class _ListingDetailScreenState extends State<ListingDetailScreen> {
   late final ListingApiClient _client;
   late final bool _ownsClient;
+  int? _currentUserId;
   Listing? _listing;
   String? _error;
   bool _loading = true;
@@ -39,14 +52,24 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
   int _quantity = 1;
   int _request = 0;
 
-  bool get _canManage => _listing != null && _listing!.sellerId == widget.currentUserId;
+  bool get _canManage => _listing != null && _currentUserId != null && _listing!.sellerId == _currentUserId;
 
   @override
   void initState() {
     super.initState();
     _ownsClient = widget.client == null;
     _client = widget.client ?? ListingApiClient(listEndpoint: ApiConfig.listingsEndpoint);
+    _currentUserId = widget.currentUserId ?? widget.currentUserIdProvider?.call();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant ListingDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentUserId != widget.currentUserId) {
+      _currentUserId = widget.currentUserId ?? widget.currentUserIdProvider?.call();
+      _load();
+    }
   }
 
   @override
@@ -85,16 +108,43 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     }
   }
 
+  Future<void> _handleAuthExpired() async {
+    await widget.onAuthenticationExpired?.call();
+    if (!mounted) return;
+    setState(() => _currentUserId = null);
+  }
+
+  Future<void> _handleAuthenticate() async {
+    final authenticate = widget.onAuthenticate;
+    if (authenticate == null) return;
+    final signedIn = await authenticate();
+    if (!mounted || !signedIn) return;
+    setState(() => _currentUserId = widget.currentUserIdProvider?.call() ?? _currentUserId);
+    await _load();
+  }
+
   Future<void> _openEditForm() async {
     final current = _listing;
     if (current == null || _deleting) return;
     final updated = await Navigator.push<Listing>(
       context,
       MaterialPageRoute<Listing>(
-        builder: (_) => ListingFormScreen(client: _client, listing: current),
+        builder: (_) => ListingFormScreen(
+          client: _client,
+          listing: current,
+          onAuthenticate: widget.onAuthenticate,
+          onAuthenticationExpired: _handleAuthExpired,
+        ),
       ),
     );
-    if (!mounted || updated == null) return;
+    if (!mounted) return;
+    if (widget.currentUserIdProvider != null) {
+      final latestUserId = widget.currentUserIdProvider!();
+      if (latestUserId != _currentUserId) {
+        setState(() => _currentUserId = latestUserId);
+      }
+    }
+    if (updated == null) return;
     setState(() {
       _listing = updated;
       _quantity = updated.stock > 0 ? _quantity.clamp(1, updated.stock) : 1;
@@ -126,7 +176,18 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     } on ListingApiException catch (error) {
       if (!mounted) return;
       setState(() => _deleting = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+      if (error.isAuthError) {
+        await _handleAuthExpired();
+        if (!mounted) return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.message),
+          action: error.isAuthError && widget.onAuthenticate != null
+              ? SnackBarAction(label: 'Masuk', onPressed: _handleAuthenticate)
+              : null,
+        ),
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() => _deleting = false);
@@ -428,9 +489,26 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
           ],
         ),
         const SizedBox(height: 10),
-        if (email == null)
-          const Text('Login untuk melihat kontak penjual.', style: TextStyle(fontSize: 11, color: _DetailPalette.muted))
-        else if (email.isEmpty)
+        if (email == null) ...[
+          const Text(
+            'Login untuk melihat kontak penjual.',
+            style: TextStyle(fontSize: 11, color: _DetailPalette.muted),
+          ),
+          if (widget.onAuthenticate != null && _currentUserId == null) ...[
+            const SizedBox(height: 6),
+            OutlinedButton(
+              onPressed: _handleAuthenticate,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _DetailPalette.ink,
+                side: const BorderSide(color: _DetailPalette.cardBorder),
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+              ),
+              child: const Text('Masuk'),
+            ),
+          ],
+        ] else if (email.isEmpty)
           const Text(
             'Penjual belum mencantumkan email kontak.',
             style: TextStyle(fontSize: 11, color: _DetailPalette.muted),
