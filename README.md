@@ -2,6 +2,15 @@
 
 **"Wear It Back, Give It Back"**
 
+[![Unduh APK v1.0.0](https://img.shields.io/badge/Unduh_APK-v1.0.0-2EA043?style=for-the-badge&logo=android&logoColor=white)](https://github.com/F09-PBP-26/wearback-mobile/releases/download/v1.0.0/app-release.apk)
+[![GitHub Release v1.0.0](https://img.shields.io/badge/Release-v1.0.0-1F6FEB?style=for-the-badge&logo=github&logoColor=white)](https://github.com/F09-PBP-26/wearback-mobile/releases/tag/v1.0.0)
+
+### Video Promosi
+
+<video src="https://raw.githubusercontent.com/F09-PBP-26/wearback-mobile/main/Recording_12_9_2026_10_59_03_PM.mp4" controls width="100%"></video>
+
+> Jika pemutar video tidak muncul di pratinjau, buka langsung di [Recording_12_9_2026_10_59_03_PM.mp4](Recording_12_9_2026_10_59_03_PM.mp4).
+
 WearBack adalah platform marketplace pakaian preloved yang membantu pengguna menjual pakaian yang masih layak pakai dengan mudah, sekaligus memberi kesempatan kedua bagi fashion item untuk terus dipakai. Pakaian yang menumpuk di lemari dapat menjadi penghasilan tambahan bagi penjual dan pilihan fashion yang lebih terjangkau serta ramah lingkungan bagi pembeli. Versi mobile melanjutkan cakupan website: katalog/listing pakaian, lelang, transaksi, ulasan dan rating, pencarian titik drop-off, serta autentikasi dan profil.
 
 WearBack Mobile merupakan aplikasi Flutter yang terhubung ke [situs web WearBack](https://hudzaifah51-wearback.pws.cs.ui.ac.id). Data aplikasi dikelola oleh backend Django yang sama dengan situs web dan akan diakses melalui web service **Django REST Framework (DRF)**.
@@ -232,7 +241,7 @@ APK hasil build berada di `build/app/outputs/flutter-apk/app-release.apk`. Sebel
 | Situs web PWS | [WearBack PWS](https://hudzaifah51-wearback.pws.cs.ui.ac.id) |
 | Desain Figma mobile | Belum tersedia; akan ditambahkan setelah rancangan mobile tersedia. |
 | Referensi desain dari proyek web | [Figma WearBack PTS](https://ristek.link/PBP2026-F09-Figma); belum diverifikasi mencakup rancangan mobile. |
-| APK di GitHub Releases | Belum tersedia; tautan langsung APK akan ditambahkan setelah rilis. |
+| APK di GitHub Releases | [v1.0.0 (`app-release.apk`)](https://github.com/F09-PBP-26/wearback-mobile/releases/download/v1.0.0/app-release.apk) ([Halaman Rilis](https://github.com/F09-PBP-26/wearback-mobile/releases/tag/v1.0.0)) |
 | APK di Bitrise | Belum tersedia; tautan distribusi akan ditambahkan setelah rilis. |
 | Video promosi (bonus) | [Video Promosi WearBack Mobile](Recording_12_9_2026_10_59_03_PM.mp4) |
 
