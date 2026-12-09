@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wearback_mobile/core/config/image_url.dart';
 import 'package:wearback_mobile/features/transactions/models/format.dart';
 import 'package:wearback_mobile/features/transactions/models/order.dart';
 import 'package:wearback_mobile/features/transactions/models/wb_colors.dart';
@@ -13,9 +14,9 @@ class OrderCard extends StatelessWidget {
 
   String? get _actionLabel => switch (order.status) {
     OrderStatus.ongoing =>
-      (order.dropoffLocation != null && order.dropoffLocation!.isNotEmpty) ? 'Lanjut bayar' : 'Atur lokasi drop-off',
-    OrderStatus.paid => 'Lihat detail',
-    OrderStatus.delivered || OrderStatus.completed => 'Cek detail',
+      (order.dropoffLocation != null && order.dropoffLocation!.isNotEmpty) ? 'Lihat detail' : 'Atur lokasi drop-off',
+    OrderStatus.paid || OrderStatus.delivered => 'Lihat detail',
+    OrderStatus.completed => 'Beri ulasan',
     OrderStatus.cancelled => null,
   };
 
@@ -125,14 +126,15 @@ class _Thumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const fallback = Icon(Icons.checkroom, color: WBColors.muted, size: 36);
+    final normalizedUrl = normalizeImageUrl(url ?? '');
     return Container(
       width: 86,
       height: 86,
       decoration: BoxDecoration(color: WBColors.thumbBg, borderRadius: BorderRadius.circular(10)),
       clipBehavior: Clip.antiAlias,
-      child: (url == null || url!.isEmpty)
+      child: normalizedUrl.isEmpty
           ? fallback
-          : Image.network(url!, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
+          : Image.network(normalizedUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
     );
   }
 }

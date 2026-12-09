@@ -134,11 +134,14 @@ class AccountScreen extends StatelessWidget {
               const SizedBox(height: 18),
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(onPressed: () => _openAuth(context, register: false), child: const Text('Masuk')),
+                child: FilledButton(
+                  onPressed: session.isBusy ? null : () => _openAuth(context, register: false),
+                  child: const Text('Masuk'),
+                ),
               ),
               Center(
                 child: TextButton(
-                  onPressed: () => _openAuth(context, register: true),
+                  onPressed: session.isBusy ? null : () => _openAuth(context, register: true),
                   child: const Text('Belum punya akun? Daftar'),
                 ),
               ),

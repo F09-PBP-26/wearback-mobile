@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:wearback_mobile/core/config/image_url.dart';
 import 'package:wearback_mobile/core/widgets/wearback_top_bar.dart';
 import 'package:wearback_mobile/features/auctions/models/auction.dart';
 import 'package:wearback_mobile/features/auctions/screens/auction_detail_screen.dart';
@@ -63,6 +64,14 @@ class _AuctionBrowsingScreenState extends State<AuctionBrowsingScreen> {
     _ownsClient = widget.client == null;
     _client = widget.client ?? AuctionApiClient();
     _load(1);
+  }
+
+  @override
+  void didUpdateWidget(covariant AuctionBrowsingScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.authenticated != widget.authenticated) {
+      _load(_page);
+    }
   }
 
   @override
@@ -458,31 +467,48 @@ class _AuctionCountdown extends StatefulWidget {
 }
 
 class _AuctionCountdownState extends State<_AuctionCountdown> {
-  late Timer _timer;
+  Timer? _timer;
   late Duration _remaining;
 
   @override
   void initState() {
     super.initState();
-    _remaining = widget.endAt.difference(DateTime.now());
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _update());
+    _syncTimer();
   }
 
   @override
   void didUpdateWidget(covariant _AuctionCountdown oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.endAt != widget.endAt) _remaining = widget.endAt.difference(DateTime.now());
+    if (oldWidget.endAt != widget.endAt) {
+      _syncTimer();
+    }
+  }
+
+  void _syncTimer() {
+    _timer?.cancel();
+    _timer = null;
+    _remaining = widget.endAt.difference(DateTime.now());
+    if (_remaining.inSeconds <= 0) return;
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _update());
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    _timer?.cancel();
     super.dispose();
   }
 
   void _update() {
-    if (!mounted) return;
-    setState(() => _remaining = widget.endAt.difference(DateTime.now()));
+    if (!mounted) {
+      _timer?.cancel();
+      return;
+    }
+    final next = widget.endAt.difference(DateTime.now());
+    if (next.inSeconds <= 0) {
+      _timer?.cancel();
+      _timer = null;
+    }
+    setState(() => _remaining = next);
   }
 
   @override
@@ -506,8 +532,9 @@ class _AuctionImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (imageUrl.isEmpty) return _placeholder();
-    return Image.network(imageUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => _placeholder());
+    final normalizedUrl = normalizeImageUrl(imageUrl);
+    if (normalizedUrl.isEmpty) return _placeholder();
+    return Image.network(normalizedUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => _placeholder());
   }
 
   Widget _placeholder() => ColoredBox(
