@@ -135,6 +135,15 @@ class AuthSessionController extends ChangeNotifier implements AuthenticatedSessi
     }
   }
 
+  @override
+  Future<http.Response> delete(Uri uri) async {
+    try {
+      return await api.authenticatedDelete(uri);
+    } on AuthApiException catch (error) {
+      throw AuthenticatedRequestException(error.message, statusCode: error.statusCode);
+    }
+  }
+
   Future<void> _runBusy(Future<void> Function() action) async {
     _isBusy = true;
     notifyListeners();

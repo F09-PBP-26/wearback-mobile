@@ -123,5 +123,65 @@ void main() {
 
       expect(places, isEmpty);
     });
+
+    test('reverseGeocode mengembalikan display_name dari Nominatim', () async {
+      late http.Request captured;
+      final service = DropoffService(
+        client: MockClient((request) async {
+          captured = request;
+          return http.Response(jsonEncode({'display_name': 'Perpustakaan UI, Depok'}), 200);
+        }),
+      );
+      addTearDown(service.close);
+
+      final address = await service.reverseGeocode(latitude: -6.3645, longitude: 106.8286);
+
+      expect(captured.url.host, 'nominatim.openstreetmap.org');
+      expect(captured.url.path, '/reverse');
+      expect(address, 'Perpustakaan UI, Depok');
+    });
+
+    test('searchPlaces memproses hasil pencarian dan mengabaikan koordinat tidak valid', () async {
+      late http.Request captured;
+      final service = DropoffService(
+        client: MockClient((request) async {
+          captured = request;
+          return http.Response(
+            jsonEncode([
+              {'place_id': 1, 'display_name': 'Koordinat kosong', 'lat': '', 'lon': '106.8'},
+              {
+                'place_id': 42,
+                'name': 'Kantor Pos Depok',
+                'display_name': 'Kantor Pos Depok, Jl. Margonda Raya, Depok',
+                'lat': '-6.370000',
+                'lon': '106.830000',
+              },
+            ]),
+            200,
+          );
+        }),
+      );
+      addTearDown(service.close);
+
+      final results = await service.searchPlaces('kantor pos depok', latitude: -6.370000, longitude: 106.830000);
+
+      expect(captured.url.path, '/search');
+      expect(captured.url.queryParameters['q'], 'kantor pos depok');
+      expect(results, hasLength(1));
+      expect(results.single.id, 42);
+      expect(results.single.name, 'Kantor Pos Depok');
+      expect(results.single.address, 'Kantor Pos Depok, Jl. Margonda Raya, Depok');
+      expect(results.single.distanceInMeters, 0);
+    });
+
+    test('searchPlaces menolak kata kunci kosong dan error JSON non-list', () async {
+      final service = DropoffService(
+        client: MockClient((_) async => http.Response(jsonEncode({'error': 'Unable to geocode'}), 200)),
+      );
+      addTearDown(service.close);
+
+      expect(() => service.searchPlaces('   '), throwsArgumentError);
+      await expectLater(service.searchPlaces('depok'), throwsA(isA<DropoffLocationException>()));
+    });
   });
 }

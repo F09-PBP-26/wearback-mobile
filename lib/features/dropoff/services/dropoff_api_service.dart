@@ -59,6 +59,21 @@ class DropoffApiService {
     _ensureSuccess(response, 'Gagal menyimpan alamat drop-off.', acceptedStatuses: const {200, 201});
   }
 
+  Future<void> deleteDropoff(int id) async {
+    final response = await _request(() => session.delete(_detailUri(id)).timeout(timeout));
+    _ensureSuccess(
+      response,
+      'Gagal menghapus alamat drop-off.',
+      acceptedStatuses: const {200, 204},
+      notFoundMessage: 'Alamat drop-off tidak ditemukan atau sudah dihapus.',
+    );
+  }
+
+  Uri _detailUri(int id) {
+    final base = endpoint.path.endsWith('/') ? endpoint : endpoint.replace(path: '${endpoint.path}/');
+    return base.resolve('$id/');
+  }
+
   Future<http.Response> _request(Future<http.Response> Function() send) async {
     try {
       return await send();
@@ -69,11 +84,17 @@ class DropoffApiService {
     }
   }
 
-  void _ensureSuccess(http.Response response, String fallback, {required Set<int> acceptedStatuses}) {
+  void _ensureSuccess(
+    http.Response response,
+    String fallback, {
+    required Set<int> acceptedStatuses,
+    String? notFoundMessage,
+  }) {
     if (acceptedStatuses.contains(response.statusCode)) return;
     if (response.statusCode == 404) {
       throw DropoffApiException(
-        'Endpoint penyimpanan alamat belum tersedia di server (404). Pastikan API Django sudah diperbarui.',
+        notFoundMessage ??
+            'Endpoint penyimpanan alamat belum tersedia di server (404). Pastikan API Django sudah diperbarui.',
         statusCode: response.statusCode,
       );
     }
@@ -89,6 +110,12 @@ class DropoffApiService {
         final detail = decoded['detail']?.toString() ?? decoded['message']?.toString();
         if (detail != null && detail.trim().isNotEmpty) {
           throw DropoffApiException(detail.trim(), statusCode: response.statusCode);
+        }
+        for (final value in decoded.values) {
+          final first = value is List && value.isNotEmpty ? value.first?.toString() : value?.toString();
+          if (first != null && first.trim().isNotEmpty) {
+            throw DropoffApiException(first.trim(), statusCode: response.statusCode);
+          }
         }
       }
     } on FormatException {

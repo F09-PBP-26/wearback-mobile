@@ -33,6 +33,9 @@ void main() {
               200,
             );
           }
+          if (request.method == 'DELETE') {
+            return http.Response('', 204);
+          }
           return http.Response(
             jsonEncode({'id': 6, 'name': 'Kantor', 'address': 'Jl. Melati', 'latitude': -6.3, 'longitude': 106.9}),
             201,
@@ -46,17 +49,42 @@ void main() {
     final saved = await service.fetchSavedDropoffs();
     expect(saved.single.name, 'Rumah');
     expect(saved.single.latitude, -6.2);
+    expect(saved.single.updatedAt, DateTime.utc(2026, 12, 9, 10));
 
     await service.saveDropoff(name: 'Kantor', address: 'Jl. Melati', latitude: -6.3, longitude: 106.9);
     expect(requests.map((request) => request.method), ['GET', 'POST']);
     expect(requests.last.headers['cookie'], 'sessionid=session-value; csrftoken=csrf-value');
     expect(requests.last.headers['x-csrftoken'], 'csrf-value');
+    expect(requests.last.headers['referer'], 'https://example.test/api/v1/dropoff/');
     expect(jsonDecode(requests.last.body), {
       'name': 'Kantor',
       'address': 'Jl. Melati',
       'latitude': -6.3,
       'longitude': 106.9,
     });
+
+    await service.deleteDropoff(5);
+    expect(requests.last.method, 'DELETE');
+    expect(requests.last.url.toString(), 'https://example.test/api/v1/dropoff/5/');
+    expect(requests.last.headers['x-csrftoken'], 'csrf-value');
+    expect(requests.last.headers['referer'], 'https://example.test/api/v1/dropoff/5/');
+  });
+
+  test('reports a clear Indonesian message when deleting a missing drop-off', () async {
+    final session = AuthSessionController(
+      api: AuthApiClient(client: MockClient((_) async => http.Response('{"detail":"Not found."}', 404))),
+    );
+    addTearDown(session.dispose);
+    final service = DropoffApiService(session: session);
+
+    await expectLater(
+      service.deleteDropoff(99),
+      throwsA(
+        isA<DropoffApiException>()
+            .having((error) => error.statusCode, 'status', 404)
+            .having((error) => error.message, 'message', contains('tidak ditemukan')),
+      ),
+    );
   });
 
   test('turns unauthorized and HTML errors into safe Indonesian messages', () async {

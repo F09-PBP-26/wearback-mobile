@@ -16,4 +16,6 @@ abstract interface class AuthenticatedSession {
   Future<http.Response> get(Uri uri);
 
   Future<http.Response> postJson(Uri uri, {required Map<String, dynamic> body});
+
+  Future<http.Response> delete(Uri uri);
 }
