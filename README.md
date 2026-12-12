@@ -315,4 +315,9 @@ Menggunakan Antigravity untuk proses prototyping, building, dan testing modul li
 
 Saya menggunakan AI untuk membantu saya dalam mengerjakan Proyek Akhir Semester ini. AI yang saya pakai adalah ChatGPT dan Claude. Saya menggunakan ChatGPT untuk bertanya terkait kode yang saya bentuk, terkait cara implementasi, mengidentifikasi error, serta mengubah kode. Sedangkan, penggunaan Claude membantu dalam membentuk struktur frame app pada bagian 'transactions' dan 'carts'.
 
+### Lynorexly Imanuel Tatipikalawan - 2506546932
+
+Saya menggunakan Gemini untuk memahami struktur dan class bawaan Flutter.
+(https://share.gemini.google/Ijtv30mPOzld)
+
 _Proyek Akhir Semester PBP Gasal 2026/2027 - Fakultas Ilmu Komputer Universitas Indonesia_
