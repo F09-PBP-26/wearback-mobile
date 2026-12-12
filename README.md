@@ -311,4 +311,8 @@ Dalam pengembangan **WearBack Mobile**, tim memanfaatkan alat bantu berbasis AI 
 
 Menggunakan Antigravity untuk proses prototyping, building, dan testing modul listings. Antigraivty juga digunakan untuk mengaudit keseluruhan codebase untuk bugs, logic errors, serta anomali-anomali lainnya.
 
+### Fathir Azka Dillafah - 2506539523
+
+Saya menggunakan AI untuk membantu saya dalam mengerjakan Proyek Akhir Semester ini. AI yang saya pakai adalah ChatGPT dan Claude. Saya menggunakan ChatGPT untuk bertanya terkait kode yang saya bentuk, terkait cara implementasi, mengidentifikasi error, serta mengubah kode. Sedangkan, penggunaan Claude membantu dalam membentuk struktur frame app pada bagian 'transactions' dan 'carts'.
+
 _Proyek Akhir Semester PBP Gasal 2026/2027 - Fakultas Ilmu Komputer Universitas Indonesia_
