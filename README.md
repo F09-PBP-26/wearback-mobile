@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/30e83c6e-965e-41c2-9280-bccd05a0eb79
 
 WearBack adalah platform marketplace pakaian preloved yang membantu pengguna menjual pakaian yang masih layak pakai dengan mudah, sekaligus memberi kesempatan kedua bagi fashion item untuk terus dipakai. Pakaian yang menumpuk di lemari dapat menjadi penghasilan tambahan bagi penjual dan pilihan fashion yang lebih terjangkau serta ramah lingkungan bagi pembeli. Versi mobile melanjutkan cakupan website: katalog/listing pakaian, lelang, transaksi, ulasan dan rating, pencarian titik drop-off, serta autentikasi dan profil.
 
-WearBack Mobile merupakan aplikasi Flutter yang terhubung ke [situs web WearBack](https://hudzaifah51-wearback.pws.cs.ui.ac.id). Data aplikasi dikelola oleh backend Django yang sama dengan situs web dan akan diakses melalui web service **Django REST Framework (DRF)**.
+WearBack Mobile merupakan aplikasi Flutter yang terhubung ke [situs web WearBack](https://hudzaifah51-wearback.pws.cs.ui.ac.id). Data aplikasi dikelola oleh backend Django yang sama dengan situs web dan diakses melalui web service **Django REST Framework (DRF)** serta endpoint sesi Django terkait.
 
 Proyek ini dibuat untuk memenuhi tugas **Proyek Akhir Semester - Pemrograman Berbasis Platform (CSGE602022)**, Fakultas Ilmu Komputer, Universitas Indonesia, Semester Gasal 2026/2027, dengan tema **Sustainable Living** (subtema: **Slow Fashion & Conscious Shopping**).
 
@@ -53,7 +53,7 @@ Setiap PIC bertanggung jawab atas halaman Flutter modulnya, widget layout dan in
 
 - **Backend utama:** proyek [WearBack Django](https://github.com/F09-PBP-26/wearback), yang digunakan bersama oleh situs web dan aplikasi mobile.
 - **Data aplikasi:** akun, profil, listing pakaian, transaksi, ulasan/rating, data drop-off, serta lelang dan penawaran diakses melalui backend Django dan endpoint DRF.
-- **Peta/lokasi:** OpenStreetMap menjadi referensi integrasi lokasi dari website; penerapan Flutter menjadi tanggung jawab PIC drop-off.
+- **Peta/lokasi:** OpenStreetMap (tile peta melalui `flutter_map` dan pencarian titik terdekat via Overpass API dengan fallback mirror) bersama `geolocator` dan `latlong2`, serta sinkronisasi alamat drop-off tersimpan dengan backend melalui `/api/v1/dropoff/`.
 - **Data produk awal:** website menggunakan dataset sintetis listing pakaian yang di-seed ke database. Aplikasi mobile membaca data backend, bukan menyalin dataset statis ke kode Flutter.
 - **Data pengujian:** data contoh disiapkan di backend agar alur situs web dan mobile dapat diuji menggunakan sumber data yang sama. Data statis di Flutter tidak digunakan sebagai pengganti integrasi API.
 
@@ -86,7 +86,7 @@ Interaksi pengguna pada halaman Flutter
 4. Untuk tindakan seperti membuat listing, mengirim ulasan, mengajukan penawaran, atau mengubah profil, Flutter mengirimkan data melalui metode HTTP sesuai kontrak endpoint.
 5. Backend memvalidasi permintaan dan menyimpan perubahan. Flutter menggunakan respons atau memuat ulang data terkait untuk memperbarui tampilan.
 
-Katalog publik menggunakan `/api/v1/listings/` tanpa login. Alamat backend diambil dari `WEARBACK_API_BASE_URL` saat build, dengan nilai bawaan situs PWS. Modul akun memakai `/api/auth/register/`, `/api/auth/login/`, `/api/auth/logout/`, dan `/api/auth/profile/`; cookie sesi serta CSRF dibagikan ke permintaan listing dan ulasan selama aplikasi berjalan. Registrasi diikuti login agar sesi langsung aktif.
+Katalog publik menggunakan `/api/v1/listings/` tanpa login. Alamat backend diambil dari `WEARBACK_API_BASE_URL` saat build, dengan nilai bawaan situs PWS. Modul akun memakai `/api/auth/register/`, `/api/auth/login/`, `/api/auth/logout/`, dan `/api/auth/profile/`; cookie sesi serta token CSRF dikelola oleh `AuthSession` / `AuthenticatedSession` dan dibagikan ke seluruh modul yang memerlukan autentikasi (listing penjual, lelang, keranjang & transaksi, ulasan, dan alamat drop-off tersimpan) selama aplikasi berjalan. Registrasi diikuti login agar sesi langsung aktif.
 
 ### Integrasi Antarmodul
 
@@ -94,16 +94,25 @@ Penjual mengunggah pakaian melalui modul katalog/listing. Pembeli memilih pakaia
 
 Saat demo, data dari website harus dapat dibaca oleh mobile, dan perubahan melalui mobile harus tersimpan di backend yang sama sehingga dapat dilihat kembali melalui website.
 
-### Status Endpoint
+### Daftar Endpoint Terintegrasi
 
-Konvensi backend pada README website yang diberikan memakai awalan `/api/v1/`, autentikasi sesi, CSRF untuk operasi perubahan data, serta paginasi default 20 item. Implementasi ulasan lokal yang dibuat pada tahap awal masih memakai `/api/reviews/` dan paginasi 10 item. Perbedaan ini harus diselaraskan dengan konfigurasi backend kelompok sebelum integrasi final; dokumentasi ini tidak menyatakan URL `/api/v1/reviews/` sudah tersedia.
+Seluruh modul pada aplikasi mobile telah terintegrasi dengan backend Django menggunakan autentikasi sesi dan proteksi CSRF untuk operasi perubahan data. Sebagian endpoint menggunakan awalan `/api/v1/`, sementara modul autentikasi, lelang, dan daftar ulasan menggunakan awalan `/api/`, serta beberapa aksi spesifik (pembayaran demo Insta Bayar dan form CRUD ulasan) memanfaatkan endpoint sesi Django secara langsung sesuai konfigurasi di [`lib/core/config/api_config.dart`](lib/core/config/api_config.dart).
 
-| Metode | Endpoint saat ini | Fungsi | Autentikasi | Status |
+| Modul | Metode | Endpoint | Fungsi | Autentikasi |
 | --- | --- | --- | --- | --- |
-| GET | `/api/reviews/` | Daftar ulasan milik pengguna; respons count, next, previous, results | Sesi login | HTTP 200 dan data JSON sudah diverifikasi di backend lokal |
-| GET | `/api/reviews/<id>/` | Detail ulasan milik pengguna | Sesi login | Kode tersedia; uji manual detail belum dikonfirmasi |
+| Autentikasi & Profil | `POST` | `/api/auth/register/`, `/api/auth/login/`, `/api/auth/logout/` | Registrasi, masuk, dan keluar sesi pengguna | Publik / Sesi login |
+| Autentikasi & Profil | `GET`, `PUT`, `PATCH` | `/api/auth/profile/` | Membaca dan memperbarui profil pengguna | Sesi login |
+| Katalog & Listing | `GET`, `POST` | `/api/v1/listings/` | Daftar katalog publik (pencarian, filter kategori, paginasi) & membuat listing baru | Publik (`GET`) / Sesi login (`POST`) |
+| Katalog & Listing | `GET`, `PUT`, `PATCH`, `DELETE` | `/api/v1/listings/<id>/` | Detail, ubah, dan hapus listing milik penjual | Publik (`GET`) / Pemilik (`PUT`/`PATCH`/`DELETE`) |
+| Lelang (Auction) | `GET` | `/api/auctions/`, `/api/auctions/<id>/` | Daftar dan detail barang lelang (pencarian, kategori, urutan, paginasi) | Publik |
+| Lelang (Auction) | `GET`, `POST` | `/api/auctions/<id>/bid/`, `/api/auctions/my-bids/`, `/api/auctions/seller-auctions/`, `/api/auctions/<id>/offers/<bid_id>/decision/` | Mengajukan penawaran, riwayat tawaran, daftar lelang penjual, dan persetujuan/penolakan tawaran | Sesi login |
+| Keranjang & Transaksi | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | `/api/v1/cart/`, `/api/v1/cart/add/<listing_id>/`, `/api/v1/cart/update/<item_id>/`, `/api/v1/cart/<item_id>/`, `/api/v1/cart/checkout/` | Kelola keranjang belanja dan checkout pesanan | Sesi login |
+| Keranjang & Transaksi | `GET`, `POST` | `/api/v1/transactions/history/`, `/transactions/<id>/pay/`, `/dropoff/<id>/` | Riwayat transaksi, alur pembayaran demo (*Insta Bayar*), dan informasi drop-off pesanan | Sesi login |
+| Ulasan & Rating | `GET` | `/api/reviews/`, `/api/reviews/<id>/` | Daftar (paginasi) dan detail ulasan milik pengguna | Sesi login |
+| Ulasan & Rating | `POST` | `/reviews/order/<transaction_id>/create/`, `/reviews/<id>/edit/`, `/reviews/<id>/delete/` | Tambah, ubah, dan hapus ulasan untuk transaksi berstatus *completed* | Sesi login |
+| Lokasi Drop-off | `GET`, `POST`, `DELETE` | `/api/v1/dropoff/`, `/api/v1/dropoff/<id>/` | Daftar, simpan, dan hapus alamat drop-off tersimpan (sinkron web–mobile) | Sesi login |
 
-API tambah/edit/hapus ulasan belum tersedia di mobile. Ulasan menggunakan cookie sesi dari modul akun. Endpoint modul lainnya perlu didokumentasikan oleh PIC masing-masing setelah diverifikasi. Status API lokal tidak menyatakan API sudah di-deploy ke PWS.
+Pencarian titik drop-off terdekat pada peta menggunakan OpenStreetMap Overpass API dengan fallback mirror untuk menangani gangguan/rate-limit layanan eksternal.
 
 ## Struktur Proyek (`lib/`)
 
@@ -112,13 +121,20 @@ Kode aplikasi di dalam `lib/` disusun dengan pendekatan **feature-first** agar s
 ```text
 lib/
 ├── main.dart
-├── core/                          # Kode bersama lintas modul (konfigurasi, navigasi, widget umum)
+├── core/                          # Kode bersama lintas modul (konfigurasi, jaringan, navigasi, widget umum)
 │   ├── config/
-│   │   └── api_config.dart
+│   │   ├── api_config.dart
+│   │   ├── api_http_client.dart
+│   │   ├── api_http_client_stub.dart
+│   │   ├── api_http_client_web.dart
+│   │   └── image_url.dart
 │   ├── navigation/
 │   │   └── module_shell.dart
+│   ├── network/
+│   │   └── authenticated_session.dart
 │   └── widgets/
-│       └── module_placeholder.dart
+│       ├── module_placeholder.dart
+│       └── wearback_top_bar.dart
 └── features/                      # Satu direktori per fitur/modul
     ├── account/
     │   ├── models/
@@ -131,37 +147,72 @@ lib/
     │       ├── auth_api_client.dart
     │       └── auth_session.dart
     ├── auctions/
-    │   └── screens/
-    │       ├── auction_browsing_screen.dart
-    │       ├── auction_detail_screen.dart
-    │       └── seller_auctions_screen.dart
+    │   ├── models/
+    │   │   └── auction.dart
+    │   ├── screens/
+    │   │   ├── auction_browsing_screen.dart
+    │   │   ├── auction_detail_screen.dart
+    │   │   └── seller_auctions_screen.dart
+    │   └── services/
+    │       └── auction_service.dart
     ├── dropoff/
     │   ├── models/
-    │   │   └── dropoff_place.dart
+    │   │   ├── dropoff_place.dart
+    │   │   └── saved_dropoff.dart
     │   ├── screens/
     │   │   └── dropoff_screen.dart
     │   └── services/
-    │       └── dropoff_service.dart
+    │       ├── dropoff_api_service.dart
+    │       ├── dropoff_service.dart
+    │       ├── osm_tile_http_client.dart
+    │       ├── osm_tile_http_client_stub.dart
+    │       └── osm_tile_http_client_web.dart
     ├── listings/
     │   ├── models/
     │   │   └── listing.dart
     │   ├── screens/
     │   │   ├── catalog_screen.dart
-    │   │   └── listing_detail_screen.dart
+    │   │   ├── listing_detail_screen.dart
+    │   │   └── listing_form_screen.dart
     │   ├── services/
     │   │   └── listing_service.dart
     │   └── widgets/
+    │       ├── catalog_item_card.dart
     │       └── listing_display.dart
     ├── reviews/
     │   ├── models/
-    │   │   └── review.dart
+    │   │   ├── review.dart
+    │   │   ├── review_draft.dart
+    │   │   ├── review_filter.dart
+    │   │   └── review_order.dart
     │   ├── screens/
-    │   │   └── review_list_screen.dart
-    │   └── services/
-    │       └── review_service.dart
+    │   │   ├── review_form_screen.dart
+    │   │   ├── review_list_screen.dart
+    │   │   └── review_order_screen.dart
+    │   ├── services/
+    │   │   └── review_service.dart
+    │   └── widgets/
+    │       └── review_widgets.dart
     └── transactions/
-        └── screens/
-            └── transaction_history_screen.dart
+        ├── models/
+        │   ├── cart.dart
+        │   ├── format.dart
+        │   ├── order.dart
+        │   └── wb_colors.dart
+        ├── screens/
+        │   ├── cart_screen.dart
+        │   └── transaction_history_screen.dart
+        ├── services/
+        │   ├── api_client_carts.dart
+        │   ├── api_client_transactions.dart
+        │   ├── carts_service.dart
+        │   ├── transaction_form_poster.dart
+        │   ├── transaction_form_poster_stub.dart
+        │   └── transaction_form_poster_web.dart
+        └── widgets/
+            ├── cart_*.dart
+            ├── filter.dart
+            └── order_*.dart
 ```
 
 Konvensi penempatan file:
@@ -210,18 +261,19 @@ Konvensi penempatan file:
    flutter run
    ```
 
-Aplikasi membuka katalog publik dan meminta data dari `https://hudzaifah51-wearback.pws.cs.ui.ac.id/api/v1/listings/` secara bawaan. Untuk memakai backend lain, jalankan dengan `flutter run --dart-define=WEARBACK_API_BASE_URL=https://alamat-backend` (isi alamat dasar, tanpa `/api/v1/`). Jika endpoint belum tersedia, katalog menampilkan pesan gagal dan tombol untuk mencoba lagi. Buka menu samping untuk memilih modul lain.
+Aplikasi membuka katalog publik dan meminta data dari `https://hudzaifah51-wearback.pws.cs.ui.ac.id/api/v1/listings/` secara bawaan. Untuk memakai backend lain, jalankan dengan `flutter run --dart-define=WEARBACK_API_BASE_URL=https://alamat-backend` (isi alamat dasar, tanpa `/api/v1/`). Jika endpoint belum tersedia, katalog menampilkan pesan gagal dan tombol untuk mencoba lagi. Gunakan bilah navigasi bawah (*bottom navigation bar*) untuk berpindah antarmodul (**Katalog**, **Lelang**, **Pesanan**, dan **Akun**), serta tombol aksi di bagian atas atau halaman terkait untuk membuka **Keranjang**, **Ulasan**, dan **Drop-off**.
 
 Untuk menyiapkan backend lokal, ikuti [petunjuk instalasi pada README Django](https://github.com/F09-PBP-26/wearback/blob/main/README.md). Backend Django dikelola di repositori terpisah.
 
 ### Pemeriksaan dan Pengujian
 
 ```bash
+dart format --line-length 120 .
 flutter analyze
 flutter test
 ```
 
-Tes widget mencakup navigasi modul, katalog publik dan paginasi, serta akses ke halaman Ulasan & Rating.
+Rangkaian pengujian (`test/`, 20 berkas tes) mencakup konfigurasi API, arsitektur dan navigasi modul, autentikasi, katalog publik dan CRUD listing, lelang, keranjang & transaksi, alur ulasan & rating, serta layanan dan peta lokasi drop-off.
 
 ### Membangun APK
 
@@ -229,7 +281,7 @@ Tes widget mencakup navigasi modul, katalog publik dan paginasi, serta akses ke 
 flutter build apk --release
 ```
 
-APK hasil build berada di `build/app/outputs/flutter-apk/app-release.apk`. Sebelum distribusi, konfigurasi rilis Android dan logo aplikasi WearBack perlu disiapkan. APK final akan diunggah sebagai aset GitHub Release dan tersedia melalui Bitrise; tautan unduhan akan ditambahkan di bawah.
+APK hasil build berada di `build/app/outputs/flutter-apk/app-release.apk`. Ikon peluncur aplikasi WearBack (Android & iOS) sudah dikonfigurasi, dan workflow GitHub Actions (`.github/workflows/build-apk.yaml`) tersedia untuk membangun APK secara otomatis. APK rilis v1.0.0 dapat diunduh melalui GitHub Releases maupun Bitrise pada bagian **Tautan Terkait** di bawah.
 
 ## Tautan Terkait
 
@@ -250,5 +302,13 @@ APK hasil build berada di `build/app/outputs/flutter-apk/app-release.apk`. Sebel
 | --- | --- | --- |
 | Checkpoint 1 | 20 November 2026, 23.59 | Repositori dan README, pembagian modul, daftar endpoint DRF yang sudah berjalan, serta halaman tiap modul dengan navigasi. Tautan Figma dan APK boleh menyusul. |
 | Pengumpulan akhir | 9 Desember 2026, 23.59 | Seluruh modul terintegrasi dengan API sesuai desain, tautan Figma dan APK dilengkapi, serta APK dirilis di GitHub Releases dan Bitrise. Video promosi ditambahkan bila mengerjakan bonus. |
+
+## Pengungkapan Penggunaan AI (*AI Disclosure*)
+
+Dalam pengembangan **WearBack Mobile**, tim memanfaatkan alat bantu berbasis AI generatif sebagai asisten pengembangan untuk membantu eksplorasi solusi, pembuatan kerangka kode (*scaffolding*), *refactoring*, *debugging* integrasi API/CORS/CSRF, penyusunan pengujian unit dan widget, serta penyuntingan dokumentasi. Seluruh kode, konfigurasi, dan dokumentasi yang dihasilkan telah ditinjau, disesuaikan, diuji, dan diverifikasi oleh anggota kelompok sebelum digabungkan ke repositori.
+
+### Niccola Geraldo - 2506619070
+
+Menggunakan Antigravity untuk proses prototyping, building, dan testing modul listings. Antigraivty juga digunakan untuk mengaudit keseluruhan codebase untuk bugs, logic errors, serta anomali-anomali lainnya.
 
 _Proyek Akhir Semester PBP Gasal 2026/2027 - Fakultas Ilmu Komputer Universitas Indonesia_
