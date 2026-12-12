@@ -294,7 +294,7 @@ APK hasil build berada di `build/app/outputs/flutter-apk/app-release.apk`. Ikon 
 | Referensi desain dari proyek web | [Figma WearBack PTS](https://ristek.link/PBP2026-F09-Figma); belum diverifikasi mencakup rancangan mobile. |
 | APK di GitHub Releases | [v1.0.0 (`app-release.apk`)](https://github.com/F09-PBP-26/wearback-mobile/releases/download/v1.0.0/app-release.apk) ([Halaman Rilis](https://github.com/F09-PBP-26/wearback-mobile/releases/tag/v1.0.0)) |
 | APK di Bitrise | [Bitrise Public Install Page](https://app.bitrise.io/app/27dea2b3-c0de-435c-8a4c-eebfb332ecd8/installable-artifacts/9a77ba3d0fc25433/public-install-page/9f6068a53247778bde409321fd38011e) |
-| Video promosi (bonus) | [Video Promosi WearBack Mobile](Recording_12_9_2026_10_59_03_PM.mp4) |
+| Video promosi (bonus) | [Video Promosi WearBack Mobile](https://github.com/user-attachments/assets/30e83c6e-965e-41c2-9280-bccd05a0eb79) |
 
 ## Tahapan Pengumpulan
 
