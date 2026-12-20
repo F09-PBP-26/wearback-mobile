@@ -325,4 +325,7 @@ Saya menggunakan Gemini untuk memahami struktur dan class bawaan Flutter.
 Saya menggunakan Github Copilot dan Gemini untuk mempercepat implementasi dan penyesuaian pada modul yang saya kerjakan serta perbaikan integrasi dan tampilan antarmuka. Saya juga menggunakan AI tersebut sebagai asisten tanya-jawab selama pengerjaan, seperti mencari tahu perintah/alur Git, memahami arti pesan *error*, dan penjelasan singkat saat *debugging*. Setiap perubahan dari AI tetap ditinjau ulang sebelum di-*commit*. Edit dari Copilot yang tidak sesuai dikembalikan (*revert*), konflik *merge* diselesaikan dengan teliti, dan hasil akhirnya diuji langsung dengan menjalankan aplikasi. Saya tetap bertanggung jawab atas pemahaman dan pemeliharaan kode yang masuk ke repositori ini.
 Berikut adalah riwayat perkacapan saya dengan Gemini: https://share.gemini.google/0NKTzakgt4s5 
 
+### Albert Timmothy Ariajaya - 2506656381
+Saya menggunakan ChatGPT dan Claude untuk membantu pengerjaan modul Ulasan & Rating Penjual dalam Proyek Tengah Semester ini. AI membantu saya memahami kebutuhan modul, mempertimbangkan alur ulasan dan rating, serta mencari kemungkinan penyebab bug selama pengembangan. Saya meninjau dan menyesuaikan saran yang diberikan agar sesuai dengan kebutuhan proyek. 
+
 _Proyek Akhir Semester PBP Gasal 2026/2027 - Fakultas Ilmu Komputer Universitas Indonesia_
